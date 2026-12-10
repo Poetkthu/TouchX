@@ -1,0 +1,63 @@
+name: Native Photoshop filter and installers
+on:
+  push:
+    branches: [main, native-filter-development]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AdobeDocs/photoshop-cpp-sdk
+          ref: 7e9aca4353a3d4615e9522f47521bf840fb4388c
+          path: adobe-sdk
+          persist-credentials: false
+      - run: cargo build --locked --release --manifest-path rust-core/Cargo.toml
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        run: cmake -S native-filter -B build-filter -A x64 "-DADOBE_SDK=$pwd/adobe-sdk" "-DTOUCHX_RUST_LIB=$pwd/rust-core/target/release/touchx_core.lib"
+      - name: Configure Mac
+        if: runner.os == 'macOS'
+        run: cmake -S native-filter -B build-filter -DADOBE_SDK="$PWD/adobe-sdk" -DTOUCHX_RUST_LIB="$PWD/rust-core/target/release/libtouchx_core.a" -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build-filter --config Release
+      - run: ctest --test-dir build-filter -C Release --output-on-failure
+      - name: Windows installer and isolated install/uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" native-filter/installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $dest = Join-Path $env:RUNNER_TEMP TouchXPluginTest
+          $proc = Start-Process packages/TouchX-Natural-Windows-x64.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=`"$dest`"" -Wait -PassThru
+          if ($proc.ExitCode -or (Get-FileHash "$dest/TouchX.8bf").Hash -ne (Get-FileHash build-filter/Release/TouchX.8bf).Hash) { throw "Installed payload mismatch" }
+          $proc = Start-Process "$dest/Setup/unins000.exe" -ArgumentList '/VERYSILENT' -Wait -PassThru
+          if ($proc.ExitCode -or (Test-Path "$dest/TouchX.8bf")) { throw "Uninstall failed" }
+      - name: macOS package and payload verification
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          contents="pkgroot/TouchX.plugin/Contents"
+          mkdir -p "$contents/MacOS" "$contents/Resources" packages
+          cp build-filter/TouchX "$contents/MacOS/TouchX"
+          cp native-filter/PiPLs.json "$contents/Resources/"
+          python3 native-filter/bundle-info.py "$contents/Info.plist"
+          codesign --force --sign - pkgroot/TouchX.plugin
+          codesign --verify --strict pkgroot/TouchX.plugin
+          pkgbuild --root pkgroot --identifier org.touchx.natural --version 0.8.0 --install-location "/Library/Application Support/Adobe/Plug-Ins/CC/TouchX" packages/TouchX-Natural-macOS-arm64.pkg
+          pkgutil --expand-full packages/TouchX-Natural-macOS-arm64.pkg "$RUNNER_TEMP/touchx-expanded"
+          cmp "$contents/MacOS/TouchX" "$RUNNER_TEMP/touchx-expanded/Payload/TouchX.plugin/Contents/MacOS/TouchX"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchX-Natural-dev-${{ matrix.os }}
+          path: packages/*
+          if-no-files-found: error
