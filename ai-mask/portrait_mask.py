@@ -99,11 +99,13 @@ if __name__ == "__main__":
                         help="Exclude a band around both eyes on every detected face.")
     parser.add_argument("--threshold", type=float, default=0.8)
     args = parser.parse_args()
-    if args.output.suffix.lower() != ".png":
-        parser.error("Choose a new .png output file.")
+    formats = {".png": "PNG", ".pgm": "PPM"}
+    suffix = args.output.suffix.lower()
+    if suffix not in formats:
+        parser.error("Choose a new .png or .pgm output file.")
     with Image.open(args.image) as image:
         mask = segment(args.model, image, args.include_body, args.threshold, args.protect_eyewear)
     encoded = io.BytesIO()
-    mask.save(encoded, format="PNG")
+    mask.save(encoded, format=formats[suffix])
     with args.output.open("xb") as stream:
         stream.write(encoded.getbuffer())

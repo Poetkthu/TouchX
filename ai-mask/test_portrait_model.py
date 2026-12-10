@@ -86,3 +86,11 @@ if len(sys.argv) > 2:
     face.tofile(folder / "mask.gray")
     output.tofile(folder / "native.rgb")
     (folder / "size.json").write_text(json.dumps({"width":photo.width,"height":photo.height}))
+
+    if eyewear:
+        import subprocess
+        portrait = folder / "source.png"
+        photo.save(portrait)
+        subprocess.run([sys.executable, str(Path(__file__).with_name("portrait_mask.py")),
+                        "--model", sys.argv[1], "--image", str(portrait),
+                        "--output", str(folder / "skin.pgm"), "--protect-eyewear"], check=True)

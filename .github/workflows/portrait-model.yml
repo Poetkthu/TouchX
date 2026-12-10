@@ -34,7 +34,13 @@ jobs:
             python ai-mask/preview_sheet.py "$folder" "$scene"
             cp "$folder/TouchX-portrait.png" "$RUNNER_TEMP/portrait/$scene.png"
           done
+      - name: Check exported PGM with the Photoshop selection script
+        run: node photoshop-scripts/test-selection.cjs "$RUNNER_TEMP/hopper-eyewear"
       - uses: actions/upload-artifact@v4
         with:
           name: TouchX-portrait-preview
           path: ${{ runner.temp }}/portrait/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchX-eyewear-selection
+          path: ${{ runner.temp }}/hopper-eyewear/skin.pgm
