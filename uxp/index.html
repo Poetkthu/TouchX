@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="brand">Touch<span>X</span></div><div class="version">0.1.0</div></header>
+<main>
+ <div class="sectionhead"><span>ACTIVE LAYER</span><sp-button size="s" variant="secondary" id="load">Load</sp-button></div>
+ <div id="layername" class="muted">No layer loaded</div>
+ <div class="preview"><img id="image" alt="Layer preview"><div id="empty">Load a pixel layer to begin</div></div>
+ <div class="modes"><sp-button size="s" variant="secondary" id="original">Original</sp-button><sp-button size="s" variant="secondary" id="result">Result</sp-button><sp-button size="s" variant="secondary" id="compare">Compare</sp-button></div>
+ <div class="sectionhead divider"><span>TEXTURE</span><sp-button size="s" variant="secondary" id="reset">Reset</sp-button></div>
+ <div class="control"><sp-slider id="strength" min="0" max="100" value="35" show-value="true"><sp-label slot="label">Smoothing</sp-label></sp-slider></div>
+ <div class="control"><sp-slider id="detail" min="0" max="100" value="70" show-value="true"><sp-label slot="label">Detail retention</sp-label></sp-slider></div>
+ <div class="control"><sp-slider id="radius" min="1" max="8" value="2" show-value="true"><sp-label slot="label">Radius (px)</sp-label></sp-slider></div>
+ <sp-checkbox id="skin" checked>Warm-color mask</sp-checkbox><p class="muted hint">Experimental color heuristic; not AI skin detection. Preview is downsampled.</p>
+ <div class="divider status" id="status" role="status">Ready · RGB 8-bit · CPU</div>
+ <sp-button id="apply" variant="cta" disabled>Apply as new layer</sp-button>
+ <p class="muted hint">Full-canvas opaque RGB 8-bit pixel layers only · 8 MP limit</p>
+</main><script src="main.js"></script></body></html>
