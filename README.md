@@ -1,3 +1,7 @@
+# TouchX v0.7.8 — Offline semantic mask adapter (development)
+
+[Model contract, usage & QA](docs/AI-MASK-v0.7.8.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Optional ONNX mask generator source; no pretrained model or automatic face detection. Rust/GPU backend remains v0.7.7; UXP v0.6 unchanged. New mask tests pending CI.
+
 # TouchX v0.7.7 — Hardware dispatch integration (development)
 
 [Backend policy and audit](docs/RUST-v0.7.7.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Opt-in hardware texture route and CPU fallback source added. v0.7.7 CI pending; no native Photoshop installer. Current UXP: docs/INSTALL-v0.6.md.

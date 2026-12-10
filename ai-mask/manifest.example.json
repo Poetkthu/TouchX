@@ -1,0 +1,30 @@
+{
+  "sha256": "REPLACE_WITH_TRUSTED_MODEL_SHA256",
+  "input_size": [
+    512,
+    512
+  ],
+  "classes": [
+    "background",
+    "skin",
+    "eyes",
+    "lips",
+    "hair",
+    "other"
+  ],
+  "skin_ids": [
+    1
+  ],
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "threshold": 0.8,
+  "license_note": "EXAMPLE ONLY: replace with actual model license, provenance, label order and preprocessing"
+}
