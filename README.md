@@ -1,3 +1,7 @@
+# TouchX v0.7.6 — Experimental Windows D3D11 texture backend
+
+[Windows compute audit](docs/RUST-v0.7.6.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP](docs/INSTALL-v0.6.md). v0.7.5 Apple Metal parity executed and passed. Windows source added; CI pending; WARP is software. CPU full pipeline preserved. No Photoshop native installer.
+
 # TouchX v0.7.5 — Experimental Apple Metal texture backend
 
 [Metal build and QA](docs/RUST-v0.7.5.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP](docs/INSTALL-v0.6.md). v0.7.4 CI verified; experimental GPU texture source added; GPU execution unverified. Full pipeline remains CPU. No native Photoshop installer.

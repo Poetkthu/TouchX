@@ -55,6 +55,12 @@ jobs:
           cmake -S native-metal -B build-metal -DCMAKE_BUILD_TYPE=Release
           cmake --build build-metal --config Release
           ctest --test-dir build-metal -C Release --verbose
+      - name: Windows D3D11 prototype compile and parity
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S native-d3d -B build-d3d -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-d3d --config Release
+          ctest --test-dir build-d3d -C Release --verbose
       - name: Native C++ ABI verification
         run: |
           cmake -S tests/native_abi -B build-abi -DCMAKE_BUILD_TYPE=Release
@@ -62,7 +68,7 @@ jobs:
           ctest --test-dir build-abi -C Release --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
-          name: TouchX-v0.7.5-native-library-${{ matrix.os }}
+          name: TouchX-v0.7.6-native-library-${{ matrix.os }}
           path: |
             rust-core/target/release/touchx_core.dll
             rust-core/target/release/libtouchx_core.dylib
