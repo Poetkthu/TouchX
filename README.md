@@ -1,3 +1,7 @@
+# TouchX v0.7.2 — Rust full CPU pipeline (development)
+
+[Native migration & audit](docs/RUST-v0.7.2.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP panel](docs/INSTALL-v0.6.md). Color/local processing source added; Rust build/parity pending. Older ABI preserved. No Photoshop installer.
+
 # TouchX v0.7.1 — Rust ABI compatibility fix (development)
 
 [ABI audit and build](docs/RUST-v0.7.1.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP panel](docs/INSTALL-v0.6.md). macOS ctypes crash observed in v0.7.0; pointer ABI fix awaiting CI. Native library only, no Photoshop installer.

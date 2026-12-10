@@ -1,6 +1,8 @@
 //! TouchX native texture foundation. No Photoshop, GPU or AI dependencies.
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::slice;
+mod full;
+pub use full::{FullSettings,render_full_u8,render_full_u16};
 
 pub const MAX_PIXELS: usize = 24_000_000;
 pub const ABI_VERSION: u32 = 2;
@@ -54,15 +56,19 @@ impl Sample for u16 {
 const DIR: [(isize,isize);8] = [(-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,-1),(-1,1),(1,1)];
 
 fn render<T: Sample>(input:&[T], output:&mut[T], mask:&[u8], w:usize,h:usize,c:usize,
-    s:Settings, mut cancelled:impl FnMut()->bool) -> Result<(),Error> {
+    s:Settings, cancelled:impl FnMut()->bool) -> Result<(),Error> {
+    render_internal(input,output,mask,w,h,c,s,None,cancelled)
+}
+fn render_internal<T: Sample>(input:&[T], output:&mut[T], mask:&[u8], w:usize,h:usize,c:usize,
+    s:Settings, extra:Option<&FullSettings>, mut cancelled:impl FnMut()->bool) -> Result<(),Error> {
     let (n,len)=lengths(w,h,c)?;
-    if input.len()!=len || output.len()!=len || mask.len()!=n || !s.valid() {
+    if input.len()!=len || output.len()!=len || mask.len()!=n || !s.valid() || extra.map_or(false, |e| !e.valid()) {
         return Err(Error::Invalid);
     }
     if cancelled() { return Err(Error::Cancelled); }
     output.copy_from_slice(input);
-    if s.smoothing==0 || s.amount==0 ||
-        (s.fine_retention==100 && s.medium_retention==100 && s.coarse_retention==100) {
+    if s.amount==0 || (!extra.map_or(false, |e| e.active()) && (s.smoothing==0 ||
+        (s.fine_retention==100 && s.medium_retention==100 && s.coarse_retention==100))) {
         return Ok(());
     }
     let radius=s.radius as isize;
@@ -94,11 +100,27 @@ fn render<T: Sample>(input:&[T], output:&mut[T], mask:&[u8], w:usize,h:usize,c:u
                 }
                 for k in 0..3 { blur[ring][k]=acc[k]/total; }
             }
-            let mix=mask[p] as f64/255.0*s.amount as f64/100.0;
+            let mut mix=mask[p] as f64/255.0*s.amount as f64/100.0;
+            if let Some(e)=extra { if e.warm_mask==1 {mix*=full::confidence(v);} }
+            if mix==0.0 {continue;}
+            let mut delta=[0.0;3];
             for k in 0..3 {
-                let d=strength*(band[0]*(blur[0][k]-v[k])+band[1]*(blur[1][k]-blur[0][k])+band[2]*(blur[2][k]-blur[1][k]));
-                output[i+k]=T::from_code(v[k]+mix*d);
+                delta[k]=strength*(band[0]*(blur[0][k]-v[k])+band[1]*(blur[1][k]-blur[0][k])+band[2]*(blur[2][k]-blur[1][k]));
             }
+            if let Some(e)=extra {
+                if e.active() {
+                    let mut t=[v[0]+delta[0],v[1]+delta[1],v[2]+delta[2]];
+                    if e.color_active(){t=full::color(v,blur[2],t,e);}
+                    if e.spot!=0||e.local_shadow!=0{
+                        let d=full::local(input,mask,w,h,c,x,y,v,e);
+                        let lo=t[0].min(t[1]).min(t[2]);let hi=t[0].max(t[1]).max(t[2]);
+                        let lift=d.clamp(-lo.max(0.0),(255.0-hi).max(0.0));
+                        for k in 0..3{t[k]+=lift;}
+                    }
+                    for k in 0..3{delta[k]=t[k]-v[k];}
+                }
+            }
+            for k in 0..3{output[i+k]=T::from_code(v[k]+mix*delta[k]);}
         }
     }
     if cancelled() { return Err(Error::Cancelled); }
