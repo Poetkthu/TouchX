@@ -1,3 +1,7 @@
+# TouchX v0.6.0 — Manual Local Retouch RC
+
+[Install / Burmese guide](docs/INSTALL-v0.6.md) · [QA](docs/QA-v0.6.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Selection-required local spot contrast and shadow lift. No automatic AI segmentation or healing; Photoshop host unverified. Previous baselines preserved.
+
 # TouchX v0.5.0 — Color Retouch RC
 
 [Install / Burmese guide](docs/INSTALL-v0.5.md) · [QA](docs/QA-v0.5.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Selection-required UXP development panel. Local color and tone controls; Photoshop host unverified. Previous baselines preserved.

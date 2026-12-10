@@ -1,0 +1,5 @@
+# v0.6.0 local retouch audit
+
+22 new local checks, 31 color regressions, 18 texture regressions, 15 fake Photoshop host checks executed in JS isolate and passed; total 86. UI JS syntax and DOM IDs checked. Prior v0.5 CI run 48487057391 reported success. v0.6 CI pending verification. First implementation variable shadowing error corrected before commit.
+
+Local algorithm: eight surrounding samples, minimum six selected opaque valid samples, reject high luma or chroma spread, moderate outlier gate, bounded achromatic adjustment, no effects by default. Fixtures validate dark/bright spot correction, shadow-only direction, uniform identity, fine texture, extreme contrast at target, mixed reference rejection, alpha/selection constraints, 16-bit, cancellation. These are synthetic, not commercial quality evidence. Reference rings can miss small structures or create nonuniform corrections; fit/detail scales differ. Manual selection must include surrounding similar skin. No AI segmentation, inpainting, automatic eyebag detection or integrated brush. Host QA, ICC accuracy, GPU/Rust/native filter and signed installers remain pending. Prior baselines preserved.
