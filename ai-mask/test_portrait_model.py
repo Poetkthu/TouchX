@@ -43,3 +43,12 @@ changed = np.any(delta, axis=2)
 assert changed.any() and not changed[face == 0].any()
 print(f"Native texture test: {changed.sum()} edited pixels, protected pixels unchanged, "
       f"largest RGB difference {delta.max()}/255")
+
+if len(sys.argv) > 2:
+    import json
+    folder = Path(sys.argv[2])
+    folder.mkdir(parents=True, exist_ok=True)
+    source.tofile(folder / "source.rgb")
+    face.tofile(folder / "mask.gray")
+    output.tofile(folder / "native.rgb")
+    (folder / "size.json").write_text(json.dumps({"width":photo.width,"height":photo.height}))

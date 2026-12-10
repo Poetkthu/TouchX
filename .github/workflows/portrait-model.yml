@@ -18,4 +18,14 @@ jobs:
       - name: Stage official versioned model for offline inference
         run: curl -fsSL --retry 3 -o "$RUNNER_TEMP/selfie.tflite" https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite
       - run: cargo build --locked --release --manifest-path rust-core/Cargo.toml
-      - run: python ai-mask/test_portrait_model.py "$RUNNER_TEMP/selfie.tflite"
+      - run: python ai-mask/test_portrait_model.py "$RUNNER_TEMP/selfie.tflite" "$RUNNER_TEMP/portrait"
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo build --manifest-path rust-core/Cargo.toml --target wasm32-unknown-unknown --locked --release
+      - run: python native-filter/assemble-tools.py host-tools
+      - run: python -m zipfile -e host-tools/TouchX-Retouch.ccx packaged-panel
+      - run: node panel/check-portrait.cjs packaged-panel "$RUNNER_TEMP/portrait"
+      - run: python ai-mask/preview_sheet.py "$RUNNER_TEMP/portrait"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchX-portrait-preview
+          path: ${{ runner.temp }}/portrait/TouchX-portrait.png
