@@ -7,9 +7,39 @@
 #define TOUCHX_EXPORT __attribute__((visibility("default")))
 #endif
 #include "PIFilter.h"
+#include "controls.hpp"
+#include <cstring>
 #include "touchx_platform_gpu.hpp"
 
 namespace {
+bool read_controls(FilterRecord& f, Controls& c) {
+    if (!f.parameters) return true;
+    auto* h = f.handleProcs;
+    if (!h || !h->getSizeProc || !h->lockProc || !h->unlockProc ||
+        h->getSizeProc(f.parameters) != sizeof(c)) return false;
+    auto* data = h->lockProc(f.parameters,false);
+    if (!data) return false;
+    std::memcpy(&c,data,sizeof(c));
+    h->unlockProc(f.parameters);
+    return c.format==1 && c.preset>=0 && c.preset<=2 && c.amount>=0 && c.amount<=100;
+}
+
+int16 parameters(FilterRecord& f) {
+    Controls c;
+    if (!read_controls(f,c)) return filterBadParameters;
+    if (!edit_controls(c)) return -128;
+    auto* h = f.handleProcs;
+    if (!h || !h->newProc || !h->disposeProc || !h->lockProc || !h->unlockProc)
+        return filterBadParameters;
+    auto handle = f.parameters ? f.parameters : h->newProc(sizeof(c));
+    if (!handle) return -108;
+    auto* data = h->lockProc(handle,false);
+    if (!data) { if (!f.parameters) h->disposeProc(handle); return -108; }
+    std::memcpy(data,&c,sizeof(c));
+    h->unlockProc(handle);
+    f.parameters=handle;
+    return 0;
+}
 template<class T>
 int16 render(FilterRecord& f, unsigned w, unsigned h) {
     const int sample = sizeof(T);
@@ -30,7 +60,15 @@ int16 render(FilterRecord& f, unsigned w, unsigned h) {
     const auto span = [h](size_t stride,size_t last){ return (h-1)*stride+last; };
     touchx_full_settings settings{};
     settings.texture = {55,80,60,40,3,75};
+    Controls controls;
+    if (!read_controls(f,controls)) return filterBadParameters;
+    settings.texture.amount = static_cast<uint32_t>(controls.amount);
     settings.spot_scale = 4;
+    if (controls.preset == 1) {
+        settings.even=40; settings.red=25; settings.yellow=15;
+    } else if (controls.preset == 2) {
+        settings.texture.smoothing=0; settings.spot=45;
+    }
     touchx::Engine engine{touchx_render_full_parallel_u8,touchx_render_full_parallel_u16};
     const auto gpu = touchx::platform_gpu();
     auto result = touchx::render<T>(engine,
@@ -43,7 +81,8 @@ int16 render(FilterRecord& f, unsigned w, unsigned h) {
 }
 
 int16 process(int16 selector, FilterRecord& f) {
-    if (selector == filterSelectorParameters || selector == filterSelectorFinish) return 0;
+    if (selector == filterSelectorParameters) return parameters(f);
+    if (selector == filterSelectorFinish) return 0;
     if (selector == filterSelectorPrepare) { f.bufferSpace = 0; return 0; }
     if (selector != filterSelectorStart && selector != filterSelectorContinue) return filterBadParameters;
     auto* doc = f.bigDocumentData;

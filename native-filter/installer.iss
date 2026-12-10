@@ -12,3 +12,4 @@ PrivilegesRequired=admin
 UninstallFilesDir={app}\Setup
 [Files]
 Source: "..\build-filter\Release\TouchX.8bf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\host-tools\*"; DestDir: "{app}\Tools"; Flags: recursesubdirs createallsubdirs ignoreversion

@@ -1,0 +1,33 @@
+const {app, imaging} = require("photoshop");
+const {storage} = require("uxp");
+async function readLayer(doc, layer) {
+    const {imageData,sourceBounds} = await imaging.getPixels({
+        documentID:doc.id, layerID:layer.id, applyAlpha:true
+    });
+    try {
+        if (imageData.width!==96 || imageData.height!==80 || imageData.components!==3 ||
+            sourceBounds.left!==0 || sourceBounds.top!==0) throw Error("Expected opaque full-canvas RGB layers.");
+        return await imageData.getData({fullRange:true});
+    } finally { imageData.dispose(); }
+}
+async function check() {
+    const doc=app.activeDocument;
+    if (!doc || doc.width!==96 || doc.height!==80 || doc.layers.length!==2)
+        throw Error("Use the supplied fixture and one duplicate above its original.");
+    const original=await readLayer(doc,doc.layers[1]);
+    const edited=await readLayer(doc,doc.layers[0]);
+    let protectedChanges=0, changedInside=0;
+    for(let p=0;p<96*80;p++){
+        const i=3*p, x=p%96;
+        const different=original[i]!==edited[i] || original[i+1]!==edited[i+1] || original[i+2]!==edited[i+2];
+        if (different && x<=40) protectedChanges++;
+        if (different && x>=55) changedInside++;
+    }
+    const report={test:"TouchX native selection fixture",photoshopVersion:app.version,
+        bitsPerChannel:String(doc.bitsPerChannel),protectedChanges,changedInside,
+        pass:protectedChanges===0 && changedInside>0};
+    const file=await storage.localFileSystem.getFileForSaving("TouchX-host-QA.json",{types:["json"]});
+    if(file) await file.write(JSON.stringify(report,null,2));
+    if(!report.pass) throw Error("Native fixture failed. See the counts in the report.");
+}
+await check();

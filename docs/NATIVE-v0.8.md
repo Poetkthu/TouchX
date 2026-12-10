@@ -1,0 +1,31 @@
+# TouchX 0.8.0 native development build
+
+## Install and try the filter
+
+Open the GitHub Actions **Native Photoshop filter and installers** run for the commit you are testing. Download the artifact for Windows x64 or Apple Silicon, extract it, close Photoshop, run the installer and restart Photoshop. The Windows installer is unsigned. The Mac module uses an ad-hoc signature; its installer is unsigned and has not been notarized. Managed systems may require a signed distribution. Intel Mac and Windows ARM binaries are not part of this build.
+
+In Photoshop, work on a duplicate opaque RGB 8- or 16-bit raster layer. Select skin (including any desired feather), then use **Filter → TouchX → TouchX Natural**. The parameter dialog offers Natural texture, Even skin tone or Local spot contrast plus an amount. The SDK adapter requests a single RGB region up to 24 MP, preserves padding, and applies coverage through the existing Rust bridge. Texture may use Metal or D3D11 hardware under the existing dispatch policy; color/local effects use CPU. Local spot contrast is intended for a small selection. Verify the layer and Undo on a copy. Live Photoshop discovery, dialog timing, pixel behavior and Smart Filter use remain unverified.
+
+The shared plug-in locations contain a TouchX folder with the native module and a Tools folder. Tools includes the offline brush, mask import/export scripts, RGB8/16 fixtures and a host QA readme. On Windows use the TouchX uninstaller to remove it. On macOS remove just the installed TouchX.plugin and Tools from the TouchX folder under /Library/Application Support/Adobe/Plug-Ins/CC. Restart Photoshop.
+
+မြန်မာလို — Photoshop ပိတ်ပြီး ကိုယ့်စက်အတွက် installer ကို run ပါ။ ပြန်ဖွင့်ပြီး duplicate layer မှာ Filter → TouchX → TouchX Natural ကနေ စမ်းပါ။ Tools ထဲက QA ပုံတွေနဲ့ 8-bit၊ 16-bit နှစ်မျိုးစလုံး စစ်နိုင်ပါတယ်။
+
+## Generate a semantic mask offline
+
+Use a Python 3.11 virtual environment. Run the following once to set up dependencies. Save Google's versioned model from the linked URL as selfie.tflite. TouchX checks its size and SHA-256 before inference. The model card identifies Apache 2.0. Model weights are fetched separately. Inference runs on local files.
+
+```sh
+python -m pip install mediapipe==0.10.21 "numpy<2" pillow scipy
+curl -fL -o selfie.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite
+python ai-mask/portrait_mask.py --model selfie.tflite --image portrait.png --output skin.png
+```
+
+Use curl.exe in Windows PowerShell. Input is an orientation-normalized RGB portrait, up to 24 MP. Face coverage requires a segmented face and matching detected facial oval. Eyes, brows and lips are excluded using landmark hulls. Optional --include-body adds confident body-skin predictions. Faces missed by the detector can produce an empty facial mask. Small or occluded faces, extreme poses, varied lighting and skin tones require visual review. Use the [brush and selection guide](SELECTION-v0.7.13.md) to inspect, correct and import the mask before filtering.
+
+[Google model card](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf) · [Adobe Photoshop SDK](https://github.com/AdobeDocs/photoshop-cpp-sdk)
+
+## Release evidence
+
+- Native CI uses the pinned Adobe headers, calls real SDK records with padded RGB8/16 buffers and masks, loads the built binary, and checks the exported entry point. It builds the Windows and Apple Silicon artifacts, tests Windows installation and removal, and installs the Mac package on an ephemeral runner. These runners do not run Photoshop.
+- The trained-model regression uses scikit-image's public NASA astronaut portrait. The measured cheek patch averaged 233.9/255 mask coverage, the background test patch was zero and both eye centers and the lip test point were excluded. The Rust texture test changed 2,285 pixels with zero changes outside the mask and a maximum RGB difference of 2/255. This is a one-image integration check.
+- On both desktop hosts, test plugin discovery, parameter controls, apply/cancel/undo, alpha/selection protection, Quick Mask and actual installed UI. Run Tools/Check-TouchX-Result.psjs on the supplied fixtures. Test varied portraits, larger documents, performance and visual results. Distribution signing and macOS notarization remain open. A successful CI build alone does not establish v1 release readiness.

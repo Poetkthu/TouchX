@@ -30,6 +30,7 @@ jobs:
         run: cmake -S native-filter -B build-filter -DADOBE_SDK="$PWD/adobe-sdk" -DTOUCHX_RUST_LIB="$PWD/rust-core/target/release/libtouchx_core.a" -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build-filter --config Release
       - run: ctest --test-dir build-filter -C Release --output-on-failure
+      - run: python native-filter/assemble-tools.py host-tools
       - name: Windows installer and isolated install/uninstall
         if: runner.os == 'Windows'
         shell: pwsh
@@ -56,6 +57,7 @@ jobs:
           codesign --force --sign - pkgroot/TouchX.plugin
           codesign --verify --strict pkgroot/TouchX.plugin
           python3 native-filter/check-binary.py "$contents/MacOS/TouchX"
+          cp -R host-tools pkgroot/Tools
           pkgbuild --root pkgroot --identifier org.touchx.natural --version 0.8.0 --install-location "/Library/Application Support/Adobe/Plug-Ins/CC/TouchX" packages/TouchX-Natural-macOS-arm64.pkg
           pkgutil --expand-full packages/TouchX-Natural-macOS-arm64.pkg "$RUNNER_TEMP/touchx-expanded"
           cmp "$contents/MacOS/TouchX" "$RUNNER_TEMP/touchx-expanded/Payload/TouchX.plugin/Contents/MacOS/TouchX"

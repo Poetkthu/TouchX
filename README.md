@@ -1,3 +1,7 @@
+# TouchX 0.8.0 — Native Photoshop development build
+
+[Install, use, model setup and release evidence](docs/NATIVE-v0.8.md) · [Builds and installers](https://github.com/Poetkthu/TouchX/actions/workflows/native-filter.yml). Windows x64 and Apple Silicon SDK builds connect the Rust engine and platform GPU provider to the native filter. Real Photoshop host acceptance is pending.
+
 # TouchX v0.7.13 — Edit a Photoshop selection in the offline brush
 
 [Selection round trip and host QA](docs/SELECTION-v0.7.13.md). Export an existing selection, refine it in the brush and load it back into the portrait. Actual Photoshop host verification is pending.
