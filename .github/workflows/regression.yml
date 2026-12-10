@@ -56,12 +56,13 @@ jobs:
           ctest --test-dir build-abi -C Release --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
-          name: TouchX-v0.7.3-native-library-${{ matrix.os }}
+          name: TouchX-v0.7.4-native-library-${{ matrix.os }}
           path: |
             rust-core/target/release/touchx_core.dll
             rust-core/target/release/libtouchx_core.dylib
             rust-core/target/release/libtouchx_core.so
             rust-core/include/touchx_core.h
+            native-bridge/touchx_bridge.hpp
           if-no-files-found: error
       - name: Configure C++ reference
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTOUCHX_DESKTOP=OFF
