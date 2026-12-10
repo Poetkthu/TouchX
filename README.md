@@ -1,3 +1,7 @@
+# TouchX v0.3.0 — Selection Retouch RC
+
+Latest development candidate: [Installation / Burmese guide](docs/INSTALL-v0.3.md) · [QA](docs/QA-v0.3.md). Required Photoshop selection; optional warm-color restriction. Host verification pending. Previous v0.2 and v0.1 sources remain available.
+
 # TouchX — Portrait Retouch
 
 **v0.2.0 release candidate — Photoshop UXP development panel.** Download the repository ZIP and follow [installation and usage](docs/INSTALL-v0.2.md). This candidate has no signed CCX or native .8bf installer; actual Photoshop host verification is pending.
