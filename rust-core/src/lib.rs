@@ -359,3 +359,15 @@ mod tests {
         assert_eq!(data,[1,2,3]);
     }
 }
+
+#[cfg(target_arch = "wasm32")]
+#[no_mangle]
+pub extern "C" fn touchx_alloc_words(words: usize) -> *mut u32 {
+    Box::into_raw(vec![0u32; words].into_boxed_slice()) as *mut u32
+}
+
+#[cfg(target_arch = "wasm32")]
+#[no_mangle]
+pub unsafe extern "C" fn touchx_free_words(ptr: *mut u32, words: usize) {
+    drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, words)));
+}

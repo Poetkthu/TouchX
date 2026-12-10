@@ -21,13 +21,16 @@ panel = root / "uxp-v0.6"
 archive = dest / "TouchX-Retouch.ccx"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
     manifest = json.loads((panel / "manifest.json").read_text(encoding="utf-8"))
-    manifest["version"] = "0.8.2"
+    manifest["version"] = "0.8.3"
     package.writestr("manifest.json", json.dumps(manifest))
     for name in ("style.css","host.js","engine.js","mask.js","color.js","local.js"):
         package.write(panel / name, name)
+    package.write(root / "panel/rust-render.js", "rust-render.js")
+    package.write(root / "rust-core/target/wasm32-unknown-unknown/release/touchx_core.wasm", "touchx_core.wasm")
     html = (panel / "index.html").read_text(encoding="utf-8")
     marker = '<div class="footer">'
     assert html.count(marker) == 1
     package.writestr("index.html", html.replace(marker, marker + '<sp-button id="nativeFilter">Open native filter on active layer</sp-button>'))
     script = (panel / "main.js").read_text(encoding="utf-8")
+    script = script.replace("const E=require(\x27./engine\x27)", "const E=require(\x27./rust-render\x27)")
     package.writestr("main.js", script + "\n" + (root / "panel/native.js").read_text(encoding="utf-8"))

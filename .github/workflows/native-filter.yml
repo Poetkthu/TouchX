@@ -30,6 +30,9 @@ jobs:
         run: cmake -S native-filter -B build-filter -DADOBE_SDK="$PWD/adobe-sdk" -DTOUCHX_RUST_LIB="$PWD/rust-core/target/release/libtouchx_core.a" -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build-filter --config Release
       - run: ctest --test-dir build-filter -C Release --output-on-failure
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo build --manifest-path rust-core/Cargo.toml --target wasm32-unknown-unknown --locked --release
+      - run: node panel/check-rust.cjs
       - run: python native-filter/assemble-tools.py host-tools
       - name: Windows installer and isolated install/uninstall
         if: runner.os == 'Windows'
