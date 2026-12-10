@@ -126,17 +126,22 @@ function chunk(name,bytes) {
     for (const value of part) crc = crcTable[(crc^value)&255] ^ (crc>>>8);
   return new Blob([uint32(bytes.length),type,bytes,uint32(~crc)]);
 }
-async function grayscalePNG() {
+function grayscaleRows(stride) {
   const w = canvas.width, h = canvas.height;
-  const raw = new Uint8Array((w+1)*h);
+  const raw = new Uint8Array(stride*h);
   for (let y=0;y<h;y+=64) {
     const rows = Math.min(64,h-y);
     const rgba = ctx.getImageData(0,y,w,rows).data;
     for (let row=0;row<rows;row++) {
-      const start = (y+row)*(w+1)+1;
+      const start = (y+row)*stride + (stride-w);
       for (let x=0;x<w;x++) raw[start+x] = rgba[4*(row*w+x)];
     }
   }
+  return raw;
+}
+async function grayscalePNG() {
+  const w = canvas.width, h = canvas.height;
+  const raw = grayscaleRows(w+1);
   const compressed = new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"));
   const data = new Uint8Array(await new Response(compressed).arrayBuffer());
   const header = new Uint8Array(13);
@@ -147,8 +152,12 @@ async function grayscalePNG() {
 el("save").onclick = async () => {
   busy(true);
   try {
-    const url = URL.createObjectURL(await grayscalePNG());
-    const link = document.createElement("a"); link.href = url; link.download = filename; link.click();
+    const format = el("format").value;
+    const file = format === "pgm"
+      ? new Blob(["P5\n"+canvas.width+" "+canvas.height+"\n255\n", grayscaleRows(canvas.width)], {type:"image/x-portable-graymap"})
+      : await grayscalePNG();
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a"); link.href = url; link.download = filename.replace(/\.png$/, "."+format); link.click();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
     dirty = false; report("Mask download requested.");
   } catch (error) { report(error.message); }

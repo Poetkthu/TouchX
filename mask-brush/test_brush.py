@@ -51,6 +51,9 @@ def run(folder):
         page.locator("#mode").select_option("white")
         page.mouse.click(*at(40, 40))
         edited = exported()
+        page.locator("#format").select_option("pgm")
+        np.testing.assert_array_equal(exported(), edited)
+        assert (folder / "mask-edited.pgm").read_bytes() == b"P5\n128 80\n255\n" + edited.tobytes()
         assert edited[40, 40] == 255
         assert np.all(edited >= source)
         page.locator("#open").set_input_files(reference)

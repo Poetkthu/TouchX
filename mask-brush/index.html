@@ -10,6 +10,6 @@
 <label>Mode <select id="mode"><option value="black">Protect</option><option value="white">Include</option></select></label>
 <label>Radius <input type="range" id="radius" min="1" max="128" value="12"><output id="size">12 px</output></label>
 <label><input type="checkbox" id="overlay" disabled>Show reference</label>
-<button id="undo" disabled>Undo stroke</button> <button id="save">Save mask PNG</button></fieldset>
+<button id="undo" disabled>Undo stroke</button> <label>Export <select id="format"><option value="png">Grayscale PNG</option><option value="pgm">Photoshop selection (.pgm)</option></select></label> <button id="save">Save mask</button></fieldset>
 <div id="view" hidden><img id="photo" alt="" hidden><canvas width="1" height="1" aria-label="Editable grayscale mask"></canvas></div>
 </main><script src="brush.js"></script></html>

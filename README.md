@@ -1,3 +1,7 @@
+# TouchX v0.7.12 — Load a brush mask as a Photoshop selection
+
+[Usage and host QA](docs/SELECTION-v0.7.12.md). Export the painted coverage and load it into the active document using a standalone Photoshop script. Development build; actual Photoshop host QA is pending.
+
 # TouchX v0.7.11 — Offline mask brush (development)
 
 [Open the brush and edit a mask](docs/MASK-BRUSH-v0.7.11.md). Protect or include areas on an existing mask, view a reference portrait and export an 8-bit grayscale PNG.

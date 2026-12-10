@@ -1,0 +1,36 @@
+const { app, imaging } = require("photoshop");
+const { storage } = require("uxp");
+
+async function loadMask() {
+  if (!app.documents.length) throw Error("Open the target portrait first.");
+  const target = app.activeDocument;
+  const { id, width, height } = target;
+  if (width * height > 24000000) throw Error("TouchX supports up to 24 MP.");
+  const file = await storage.localFileSystem.getFileForOpening({ types: ["pgm"] });
+  if (!file) return;
+
+  // The brush writes this canonical P5 header. Compare bytes without touching
+  // the raster: whitespace (10, 13, 32) is a valid first coverage value.
+  const header = "P5\n" + width + " " + height + "\n255\n";
+  const length = header.length + width * height;
+  const metadata = await file.getMetadata();
+  if (metadata.size !== length) throw Error("Export a Photoshop mask matching the portrait dimensions.");
+  const bytes = new Uint8Array(await file.read({ format: storage.formats.binary }));
+  if (bytes.length !== length || !Array.from(header).every((c,i) => bytes[i] === c.charCodeAt(0)))
+    throw Error("Mask dimensions or format differ from the TouchX brush export.");
+
+  const imageData = await imaging.createImageDataFromBuffer(bytes.slice(header.length), {
+    width, height, components: 1, colorSpace: "Grayscale", colorProfile: "Gray Gamma 2.2"
+  });
+  try {
+    if (app.activeDocument.id !== id || app.activeDocument.width !== width || app.activeDocument.height !== height)
+      throw Error("Target document changed. Run the script again.");
+    await imaging.putSelection({
+      documentID: id, imageData, replace: true, targetBounds: { left: 0, top: 0 },
+      commandName: "Load TouchX mask selection"
+    });
+  } finally {
+    imageData.dispose();
+  }
+}
+await loadMask();
