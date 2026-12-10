@@ -1,3 +1,7 @@
+# TouchX v0.7.10 — Faster offline mask inset (development)
+
+[Usage and QA](docs/AI-MASK-v0.7.10.md). Six local refinement tests passed, including reference comparisons for all supported inset radii.
+
 # TouchX v0.7.9 — Conservative mask refinement (development)
 
 [Usage and QA](docs/AI-MASK-v0.7.9.md). v0.7.8 CI passed; new mask refinement tests pending. No pretrained model or native installer.

@@ -5,6 +5,22 @@ import numpy as np
 from PIL import Image, ImageFilter
 from mask_adapter import check_size
 
+def erode_square(pixels, radius):
+    """Square minimum with replicated borders, computed in two 1-D passes."""
+    result = pixels
+    width = 2 * radius + 1
+    for axis in (0, 1):
+        padding = [(0, 0), (0, 0)]
+        padding[axis] = (radius, radius)
+        windows = np.pad(result, padding, mode="edge").swapaxes(axis, 0)
+        covered = 1
+        while covered < width:
+            shift = min(covered, width - covered)
+            windows = np.minimum(windows[:-shift], windows[shift:])
+            covered += shift
+        result = windows.swapaxes(axis, 0)
+    return result
+
 def refine(mask, protect=None, selection=None, inset=0, feather=0):
     check_size(mask.size)
     if type(inset)!=int or not 0<=inset<=16 or type(feather)!=int or not 0<=feather<=16:
@@ -18,9 +34,7 @@ def refine(mask, protect=None, selection=None, inset=0, feather=0):
         base=((base.astype(np.uint16)*(255-np.asarray(protect,dtype=np.uint16))+127)//255).astype(np.uint8)
     if selection is not None:
         base=((base.astype(np.uint16)*np.asarray(selection,dtype=np.uint16)+127)//255).astype(np.uint8)
-    result=Image.fromarray(base)
-    if inset:
-        result=result.filter(ImageFilter.MinFilter(2*inset+1))
+    result=Image.fromarray(erode_square(base, inset) if inset else base)
     if feather:
         result=result.filter(ImageFilter.GaussianBlur(feather))
     # Never expand into excluded skin, eyes, lips, hair or outside selection.
