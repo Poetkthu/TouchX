@@ -16,3 +16,9 @@
 - Full-resolution 1, 12, 24 MP; track wall time and peak memory. Try Cancel on render, injected write error, switch layer/document, undo, redo, and repeated apply. Compare original layer pixels and document profile before/after.
 - Reject non-RGB, 32 bit, oversized, partial canvas, transparent, masked or clipped layers, active selections; verify no unintended mutations.
 - Build and validate native Filter SDK adapter separately. Rust migration requires compiler and equivalence tests. Do not distribute .8bf or signed CCX before these gates.
+
+## Follow-up visual and local CPU audit
+
+The same engine implementation was reproduced locally in Node.js 22.16.0 and tested on the bundled scikit-image astronaut sample (512×512; NASA photograph). The Natural result was intentionally very subtle (whole-image mean absolute RGB code-value change 0.1023/255, maximum 2/255). Visual inspection found the warm-color confidence mask selected substantial parts of the orange suit, hair and background, not only skin. This is a material quality limitation: use a manually refined Photoshop layer mask; do not describe the heuristic as AI or assume it is safe on warm backgrounds. Semantic or user-drawn region segmentation is a release blocker for automatic commercial retouching. One small portrait is not a representative quality evaluation.
+
+Local Node-only synthetic benchmark: 1 MP RGB8 ~242 ms; 6000×4000 RGB16 (24 MP, full-frame processing with skin filter disabled) ~5,041 ms; source and output arrays 144 MB each, RSS ~323 MB after render. These are isolated engine measurements, not Photoshop host or peak-memory benchmarks. Adobe host buffers and extra copies can consume substantially more memory, especially in 16-bit documents. Start with a small disposable 8-bit photo before attempting 12–24 MP. Real host memory limits and ICC behavior remain open. No real retoucher or Photoshop host sign-off.
