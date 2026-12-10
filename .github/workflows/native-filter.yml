@@ -34,6 +34,8 @@ jobs:
       - run: cargo build --manifest-path rust-core/Cargo.toml --target wasm32-unknown-unknown --locked --release
       - run: node panel/check-rust.cjs
       - run: python native-filter/assemble-tools.py host-tools
+      - run: python -m zipfile -e host-tools/TouchX-Retouch.ccx packaged-panel
+      - run: node panel/check-package.cjs
       - name: Windows installer and isolated install/uninstall
         if: runner.os == 'Windows'
         shell: pwsh

@@ -1,5 +1,7 @@
 const base = require('./engine');
 let pending;
+let listener = () => {};
+function onRender(listenerFn) { listener = listenerFn; }
 async function runtime() {
   if (!pending) {
     pending = (async () => {
@@ -13,9 +15,16 @@ async function runtime() {
   return pending;
 }
 async function render(p, input, options={}) {
-  if (options.mask || typeof WebAssembly === 'undefined') return base.render(p,input,options);
+  if (options.mask) return base.render(p,input,options);
+  const operation = options.scale === undefined ? 'Apply' : 'Preview';
+  async function fallback(reason) {
+    const result = await base.render(p,input,options);
+    listener(operation, 'JavaScript', reason);
+    return result;
+  }
+  if (typeof WebAssembly === 'undefined') return fallback('WebAssembly unavailable');
   let api;
-  try { api = await runtime(); } catch (_) { return base.render(p,input,options); }
+  try { api = await runtime(); } catch (error) { return fallback(String(error.message || error)); }
   base.validate(p);
   const s=base.settings(input);
   const scale=Math.min(1,options.scale ?? 1);
@@ -51,6 +60,7 @@ async function render(p, input, options={}) {
     if(options.pause) await options.pause();
   }
   if(options.cancel?.()) throw Error('Cancelled');
+  listener(operation, 'Rust', '');
   return output;
 }
-module.exports={...base,render};
+module.exports={...base,render,onRender};
