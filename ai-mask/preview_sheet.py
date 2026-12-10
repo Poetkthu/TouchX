@@ -10,6 +10,12 @@ def load(name, mode):
 
 case = sys.argv[2] if len(sys.argv) > 2 else "astronaut"
 crop = (152, 38, 305, 191) if case == "astronaut" else (132, 125, 390, 383)
+if case == "jemison":
+    x0, y0, x1, y1 = load("mask.gray", "L").getbbox()
+    half = max(x1 - x0, y1 - y0) // 2 + 22
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    crop = (cx-half, cy-half, cx+half, cy+half)
+    print(f"Jemison verification crop: {crop}")
 before = load("source.rgb", "RGB").crop(crop)
 after = load("panel.rgb", "RGB").crop(crop)
 mask = load("mask.gray", "L").crop(crop)

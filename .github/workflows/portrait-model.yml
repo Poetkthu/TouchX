@@ -34,6 +34,16 @@ jobs:
             python ai-mask/preview_sheet.py "$folder" "$scene"
             cp "$folder/TouchX-portrait.png" "$RUNNER_TEMP/portrait/$scene.png"
           done
+      - name: Check NASA portrait S92-40463
+        run: |
+          photo="$RUNNER_TEMP/S92-40463.jpg"
+          curl -fsSL --retry 2 --max-time 45 -o "$photo" "https://images-assets.nasa.gov/image/S92-40463/S92-40463~orig.jpg"
+          sha256sum "$photo"
+          folder="$RUNNER_TEMP/jemison"
+          python ai-mask/test_portrait_model.py "$RUNNER_TEMP/selfie.tflite" "$folder" jemison "$photo"
+          node panel/check-portrait.cjs packaged-panel "$folder"
+          python ai-mask/preview_sheet.py "$folder" jemison
+          cp "$folder/TouchX-portrait.png" "$RUNNER_TEMP/portrait/jemison.png"
       - name: Check exported PGM with the Photoshop selection script
         run: node photoshop-scripts/test-selection.cjs "$RUNNER_TEMP/hopper-eyewear" packaged-panel/import-mask.js
       - name: Exercise the packaged Import mask button in a simulated host
