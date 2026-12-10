@@ -1,0 +1,39 @@
+# TouchX 0.1.0 — development foundation
+
+Independent, offline portrait retouching project. This is an early development snapshot, not a production Photoshop filter or a SkinFiner binary modification.
+
+## Implemented
+- C++17 RGB/RGBA 8-bit edge-aware smoothing, detail retention, radius, optional experimental warm-color mask, and cancellation.
+- Qt 6 Widgets desktop workbench source with split preview, compact Inspector, asynchronous preview/export and new-copy PNG output.
+- Photoshop UXP development panel source with layer preview, Original/Result/Compare modes, controls and duplicate-layer output. It uses a separate JavaScript implementation of the same basic algorithm, not the C++ binary.
+- Orbitron brand family (install locally if absent), Inter UI family with fallback. Fonts are not bundled.
+
+## Try the UXP development panel
+1. Install Photoshop 25.0+ and Adobe UXP Developer Tool. Enable developer mode as required.
+2. Add `uxp/manifest.json` in UXP Developer Tool, then Load. Open the TouchX panel in Photoshop's Plugins menu.
+3. On a copy of a test image, select a visible, Normal, opaque full-canvas RGB 8-bit raster layer, maximum 8 MP. Deselect any selection. Use an ordinary unlocked layer without masks, effects or clipping for this initial test.
+4. Click Load, adjust settings, choose Original/Result/Compare and click Apply as new layer. Verify original pixels remain unchanged. This host integration is NOT yet runtime verified.
+
+## Build the native workbench
+Requires a C++17 compiler, CMake 3.20+ and Qt 6.5+ Widgets/Concurrent. Install Orbitron from https://fonts.google.com/specimen/Orbitron and Inter separately. If CMake cannot locate Qt, pass `-DCMAKE_PREFIX_PATH=<Qt installation>`.
+
+```sh
+cmake -S . -B build -DTOUCHX_DESKTOP=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+For portable engine tests without Qt:
+
+```sh
+cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release
+cmake --build build-core --config Release
+ctest --test-dir build-core -C Release --output-on-failure
+node tests/js_tests.js
+```
+
+## Validation status and limitations
+C++ core (10 checks) and JS engine (9 assertions) passed in Linux; JavaScript syntax checked. Qt workbench, Photoshop host integration, Windows/macOS builds and installers are untested. No Adobe C++ Filter SDK is available in this environment: there is no .8bf, native Photoshop filter, Smart Filter integration, GPU acceleration, semantic skin/face AI, 16-bit output or production-quality feature parity yet. The warm-color heuristic can affect non-skin areas. This release is a source-only foundation. Desktop output is limited to 32 MP and RGB 8-bit, UXP to 8 MP. Use disposable test documents first.
+
+## Next milestone
+Native Photoshop Filter SDK adapter and host smoke tests, then semantic skin masking and multi-scale texture processing. Keep source independent; do not reuse proprietary SkinFiner code or assets.
