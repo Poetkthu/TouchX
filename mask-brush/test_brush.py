@@ -59,6 +59,10 @@ def run(folder):
         page.locator("#open").set_input_files(reference)
         expect(page.locator("#status")).to_contain_text("8-bit grayscale")
         np.testing.assert_array_equal(exported(), edited)
+        page.locator("#open").set_input_files(folder / "mask-edited.pgm")
+        expect(page.locator("#status")).to_contain_text("128 × 80")
+        page.locator("#format").select_option("png")
+        np.testing.assert_array_equal(exported(), edited)
         with Image.open(mask) as image:
             np.testing.assert_array_equal(image, source)
         browser.close()

@@ -1,3 +1,7 @@
+# TouchX v0.7.13 — Edit a Photoshop selection in the offline brush
+
+[Selection round trip and host QA](docs/SELECTION-v0.7.13.md). Export an existing selection, refine it in the brush and load it back into the portrait. Actual Photoshop host verification is pending.
+
 # TouchX v0.7.12 — Load a brush mask as a Photoshop selection
 
 [Usage and host QA](docs/SELECTION-v0.7.12.md). Export the painted coverage and load it into the active document using a standalone Photoshop script. Development build; actual Photoshop host QA is pending.

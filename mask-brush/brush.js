@@ -23,6 +23,26 @@ async function loadPNG(file, mask) {
   return bitmap;
 }
 
+async function loadBrushMask(file) {
+  if (!/\.pgm$/i.test(file.name)) return loadPNG(file, true);
+  const prefix = await file.slice(0, 40).arrayBuffer();
+  const header = /^P5\n([1-9]\d{0,7}) ([1-9]\d{0,7})\n255\n/.exec(
+    String.fromCharCode(...new Uint8Array(prefix))
+  );
+  if (!header) throw Error("Choose a TouchX 8-bit PGM export.");
+  const width = Number(header[1]), height = Number(header[2]);
+  if (width * height > 24000000 || file.size !== header[0].length + width * height)
+    throw Error("PGM dimensions or file size are invalid.");
+  const gray = new Uint8Array(await file.slice(header[0].length).arrayBuffer());
+  const image = new ImageData(width, height);
+  for (let i = 0; i < gray.length; i++) {
+    const offset = i * 4;
+    image.data[offset] = image.data[offset+1] = image.data[offset+2] = gray[i];
+    image.data[offset+3] = 255;
+  }
+  return createImageBitmap(image);
+}
+
 function busy(value) {
   el("open").disabled = value;
   el("controls").disabled = value || !canvas.dataset.ready;
@@ -40,7 +60,7 @@ el("open").onchange = async event => {
   busy(true);
   let bitmap;
   try {
-    bitmap = await loadPNG(file, true);
+    bitmap = await loadBrushMask(file);
     const staged = document.createElement("canvas");
     staged.width = bitmap.width; staged.height = bitmap.height;
     const staging = staged.getContext("2d", {willReadFrequently:true});
@@ -60,7 +80,7 @@ el("open").onchange = async event => {
     el("photo").removeAttribute("src");
     if (photoURL) URL.revokeObjectURL(photoURL);
     photoURL = null;
-    filename = file.name.replace(/\.png$/i,"")+"-edited.png";
+    filename = file.name.replace(/\.(png|pgm)$/i,"")+"-edited.png";
     dirty = false; undoFrame = null; el("undo").disabled = true;
     report(canvas.width+" × "+canvas.height+" px. Drag to paint.");
   } catch (error) { report(error.message); }

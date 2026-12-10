@@ -1,0 +1,39 @@
+const { app, imaging } = require("photoshop");
+const { storage } = require("uxp");
+
+async function exportSelection() {
+  if (!app.documents.length) throw Error("Open a portrait and select the retouch area first.");
+  const {id, width, height} = app.activeDocument;
+  if (width * height > 24000000) throw Error("TouchX supports up to 24 MP.");
+  const result = await imaging.getSelection({
+    documentID: id, sourceBounds: {left: 0, top: 0, right: width, bottom: height}
+  });
+  const image = result.imageData;
+  if (!image) throw Error("Select the retouch area first.");
+  const header = "P5\n" + width + " " + height + "\n255\n";
+  let output;
+  try {
+    const {left, top, right, bottom} = result.sourceBounds;
+    if (![left, top, right, bottom].every(Number.isInteger) ||
+        left < 0 || top < 0 || right > width || bottom > height ||
+        right - left !== image.width || bottom - top !== image.height ||
+        image.components !== 1 || ![8,16].includes(image.componentSize))
+      throw Error("Unexpected selection bounds or sample format.");
+    const samples = await image.getData({fullRange: true});
+    if (samples.length !== image.width * image.height || !samples.some(value => value > 0))
+      throw Error("Select the retouch area first.");
+    output = new Uint8Array(header.length + width * height);
+    for (let i = 0; i < header.length; i++) output[i] = header.charCodeAt(i);
+    for (let y = 0; y < image.height; y++) {
+      const row = samples.subarray(y * image.width, (y+1) * image.width);
+      const offset = header.length + (top+y)*width + left;
+      if (image.componentSize === 8) output.set(row, offset);
+      else for (let x = 0; x < row.length; x++) output[offset+x] = Math.round(row[x]/257);
+    }
+  } finally {
+    image.dispose();
+  }
+  const file = await storage.localFileSystem.getFileForSaving("touchx-selection.pgm", {types:["pgm"]});
+  if (file) await file.write(output.buffer, {format: storage.formats.binary});
+}
+await exportSelection();
