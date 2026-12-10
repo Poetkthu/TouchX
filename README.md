@@ -1,3 +1,7 @@
+# TouchX v0.7.9 — Conservative mask refinement (development)
+
+[Usage and QA](docs/AI-MASK-v0.7.9.md). v0.7.8 CI passed; new mask refinement tests pending. No pretrained model or native installer.
+
 # TouchX v0.7.8 — Offline semantic mask adapter (development)
 
 [Model contract, usage & QA](docs/AI-MASK-v0.7.8.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Optional ONNX mask generator source; no pretrained model or automatic face detection. Rust/GPU backend remains v0.7.7; UXP v0.6 unchanged. New mask tests pending CI.
