@@ -1,0 +1,9 @@
+# v0.7.7 — hardware dispatch integration (development)
+
+Prior v0.7.6 run 48493175539: all three OS regression jobs passed; Windows D3D11 WARP software and hardware-mode tests each executed 16 parity cases, worst errors 0 RGB8 and 1 RGB16. Packaging was queued at inspection. No physical user GPU or Photoshop benchmark.
+
+The SDK-independent bridge now accepts an opt-in hardware provider (platform_gpu() for Metal or D3D11; no WARP in production route). CPU explicit stays CPU. Auto uses registered hardware only for texture-only settings, 262144 pixels or greater, within device cap (Metal 24 MP, D3D11 4 MP). GPU required bypasses small-image threshold but never drops color/local/warm-mask effects; incompatible/unavailable/failure returns without changing destination. Automatic GPU failure retries full CPU using original staged inputs, reports fallback reason and GPU status. Full settings validated before dispatch. Existing no-provider callers remain CPU-only. Shader caching, full GPU color and large Windows tiling remain pending. Auto threshold is a provisional heuristic, not a measured break-even point.
+
+Tests: 12 mock-provider policy cases (not GPU evidence) and real platform dispatch smoke tests in both native GPU projects. Existing parity, bridge and Rust tests remain mandatory. Hardware absence explicitly skips hardware test. C++ compilation and actual tests pending CI. Build with existing CMake native ABI/Metal/D3D commands. Platform provider header must be linked with platform backend; Rust artifact alone is not GPU executable. No Adobe SDK, ICC, native Photoshop integration, AI or installer. UXP v0.6 remains unchanged.
+
+မြန်မာလို: GPU ကို opt-in provider ချိတ်ထားမှ အသုံးပြုမည်။ Color/Local effects ပါရင် CPU သုံးမည်။ GPU fail ဖြစ်ပါက auto မှာ CPU ပြန်သုံးပြီး status အမှန် ပြမည်။
