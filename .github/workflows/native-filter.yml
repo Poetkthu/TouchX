@@ -89,8 +89,7 @@ jobs:
       - name: SHA-256 package checksums
         shell: bash
         run: |
-          cd packages
-          shasum -a 256 * > SHA256SUMS.txt
+          python -c "from pathlib import Path; import hashlib; p=Path('packages'); files=sorted(f for f in p.iterdir() if f.is_file() and f.name != 'SHA256SUMS.txt'); assert files, 'No packages'; (p/'SHA256SUMS.txt').write_bytes(''.join(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in files).encode('ascii'))"
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
