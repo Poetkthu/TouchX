@@ -5,3 +5,6 @@ Executed in JS isolate: 16 checks (mask and integrated engine). Tests: `node tes
 Release gates: host selection get/put round-trip including feathered and disjoint selections; full-canvas vs trimmed bounds; masks near all four edges; 8/16-bit exact outside-mask pixel identity; native selection preserved after success and rollback; cancellation after deselect; stale selection with same bounds; undo; compare at 100%; large-image memory; deep and light skin; Photoshop 25+ Windows/macOS. Test source layer and new output with real portraits. No production release or automatic AI claims.
 
 Architecture decision: user-guided region mask closes a major uncontrolled warm-background risk without a proprietary or unverified model. AI segmentation, multi-face, built-in brush and native Rust/C++ integration remain open. Previous version code is untouched.
+
+## Second audit: actual adapter against fake host
+15 additional mock checks passed in JS isolate: trimmed selection mapping, pixel/mask disposal, detail/fit alignment, new-layer-only transaction, exact mask restoration, same-bounds stale selection, injected write/restore errors, cancellation after deselect, no-selection rejection. Run `node tests/v03_host_tests.js`. A fake Photoshop API is not a real host test. Total v0.3: 31 checks. Previous v0.1/v0.2 files were verified still present on main.
