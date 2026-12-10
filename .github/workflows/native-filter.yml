@@ -57,11 +57,11 @@ jobs:
           codesign --force --sign - pkgroot/TouchX.plugin
           codesign --verify --strict pkgroot/TouchX.plugin
           python3 native-filter/check-binary.py "$contents/MacOS/TouchX"
-          cp -R host-tools pkgroot/Tools
-          pkgbuild --root pkgroot --identifier org.touchx.natural --version 0.8.0 --install-location "/Library/Application Support/Adobe/Plug-Ins/CC/TouchX" packages/TouchX-Natural-macOS-arm64.pkg
+          cp -R host-tools pkgroot/TouchX-Tools
+          pkgbuild --root pkgroot --identifier org.touchx.natural --version 0.8.0 --install-location "/Library/Application Support/Adobe/Plug-Ins/CC" packages/TouchX-Natural-macOS-arm64.pkg
           pkgutil --expand-full packages/TouchX-Natural-macOS-arm64.pkg "$RUNNER_TEMP/touchx-expanded"
           cmp "$contents/MacOS/TouchX" "$RUNNER_TEMP/touchx-expanded/Payload/TouchX.plugin/Contents/MacOS/TouchX"
-          dest="/Library/Application Support/Adobe/Plug-Ins/CC/TouchX"
+          dest="/Library/Application Support/Adobe/Plug-Ins/CC"
           test ! -e "$dest"
           sudo installer -pkg packages/TouchX-Natural-macOS-arm64.pkg -target /
           cmp "$contents/MacOS/TouchX" "$dest/TouchX.plugin/Contents/MacOS/TouchX"
