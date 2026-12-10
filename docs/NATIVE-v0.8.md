@@ -4,6 +4,10 @@
 
 From the Windows installer, choose **Install the TouchX Photoshop panel with Creative Cloud** and finish the Creative Cloud installation. You can also open `TouchX-Tools/TouchX-Retouch.ccx` from the shared Adobe Plug-Ins/CC folder. In Photoshop 25+ open **Plugins → TouchX → TouchX Local Retouch** and dock the panel. The native filter has its own entry under **Filter → TouchX → TouchX Natural**.
 
+## Compare the retouch in panel 0.8.6
+
+Load the portrait layer, select a preset and click **Split**. Move **Before / After split** from 0% (all processed) to 100% (all original). The slider sets the width of the original side of the preview. **Apply to new layer** always renders the full selected region at the current retouch settings, including when Split shows 100% original. The panel reuses the current preview pixels when only the split position changes.
+
 ## Install and try the filter
 
 Open the GitHub Actions **Native Photoshop filter and installers** run for the commit you are testing. Download the artifact for Windows x64 or Apple Silicon, extract it, close Photoshop, run the installer and restart Photoshop. This update installs the module directly in Adobe’s shared Creative Cloud plug-in folder. If an earlier installer created a nested TouchX folder there, remove that old folder with the uninstaller before installing this update. The Windows installer is unsigned. The Mac module uses an ad-hoc signature; its installer is unsigned and has not been notarized. Managed systems may require a signed distribution. Intel Mac and Windows ARM binaries are not part of this build.
@@ -30,7 +34,7 @@ For direct Photoshop selection import, generate the mask at the same size as the
 python ai-mask/portrait_mask.py --model selfie.tflite --image portrait.png --protect-eyewear --output skin.pgm
 ```
 
-In the 0.8.5 dockable panel, click **Import mask** and choose the PGM. The panel replaces the document selection, reloads the layer and opens its Mask preview. The standalone route also works. In Photoshop choose **File → Scripts → Browse**, run `TouchX-Tools/Load-TouchX-Mask.psjs`, then select `skin.pgm`. This replaces the active selection. Inspect it in Quick Mask, exit Quick Mask and reload the layer in the TouchX panel for Preview or Apply.
+In the dockable panel, click **Import mask** and choose the PGM. The panel replaces the document selection, reloads the layer and opens its Mask preview. The standalone route also works. In Photoshop choose **File → Scripts → Browse**, run `TouchX-Tools/Load-TouchX-Mask.psjs`, then select `skin.pgm`. This replaces the active selection. Inspect it in Quick Mask, exit Quick Mask and reload the layer in the TouchX panel for Preview or Apply.
 
 Use curl.exe in Windows PowerShell. Input is an orientation-normalized RGB portrait, up to 24 MP. Face coverage requires a segmented face and matching detected facial oval. Eyes, brows and lips are excluded using landmark hulls. For a portrait with glasses, add `--protect-eyewear` to reserve a band around the lenses, bridge and frames on each detected face. This also excludes skin seen through the lenses. Review the resulting mask for oversized or angled frames. Optional --include-body adds confident body-skin predictions. Faces missed by the detector can produce an empty facial mask. Small or occluded faces, extreme poses, varied lighting and skin tones require visual review. Use the [brush and selection guide](SELECTION-v0.7.13.md) to inspect, correct and import the mask before filtering.
 
