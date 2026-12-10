@@ -1,3 +1,7 @@
+# TouchX v0.7.1 — Rust ABI compatibility fix (development)
+
+[ABI audit and build](docs/RUST-v0.7.1.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP panel](docs/INSTALL-v0.6.md). macOS ctypes crash observed in v0.7.0; pointer ABI fix awaiting CI. Native library only, no Photoshop installer.
+
 # TouchX v0.7.0 — Rust Native Foundation (development)
 
 [Native build and QA](docs/RUST-v0.7.md) · [Current Photoshop panel v0.6.0 install](docs/INSTALL-v0.6.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Texture-only Rust/C ABI source; build verification pending. UXP and all older versions preserved.

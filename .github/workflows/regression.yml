@@ -46,10 +46,15 @@ jobs:
           rustc --version
           cargo test --locked --manifest-path rust-core/Cargo.toml
           cargo build --release --locked --manifest-path rust-core/Cargo.toml
-          python3 tests/rust_abi_smoke.py
+          python3 -X faulthandler tests/rust_abi_smoke.py
+      - name: Native C++ ABI verification
+        run: |
+          cmake -S tests/native_abi -B build-abi -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-abi --config Release
+          ctest --test-dir build-abi -C Release --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
-          name: TouchX-v0.7-native-library-${{ matrix.os }}
+          name: TouchX-v0.7.1-native-library-${{ matrix.os }}
           path: |
             rust-core/target/release/touchx_core.dll
             rust-core/target/release/libtouchx_core.dylib

@@ -3,7 +3,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::slice;
 
 pub const MAX_PIXELS: usize = 24_000_000;
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -159,6 +159,37 @@ pub unsafe extern "C" fn touchx_render_u16(input:*const u16,input_len:usize,outp
     unsafe { ffi(input,input_len,output,output_len,mask,mask_len,w,h,c,s) }
 }
 
+/// Pointer-based settings ABI. Avoid passing aggregates by value across foreign runtimes.
+/// The settings object is copied before the render, and must not alias writable output.
+unsafe fn ffi_v2<T:Sample>(input:*const T,input_len:usize,output:*mut T,output_len:usize,
+    mask:*const u8,mask_len:usize,w:u32,h:u32,c:u32,settings:*const Settings,settings_size:u32)->i32 {
+    if settings_size as usize != std::mem::size_of::<Settings>() { return Error::Invalid as i32; }
+    let a=match range(settings,1) { Some(v)=>v,None=>return Error::Invalid as i32 };
+    let b=match range(output.cast_const(),output_len) { Some(v)=>v,None=>return Error::Invalid as i32 };
+    if overlap(a,b) { return Error::Invalid as i32; }
+    // SAFETY: caller supplies a live, initialized and aligned Settings object;
+    // pointer/size/overlap checks reject detectable violations, not invalid allocation provenance.
+    let s=unsafe { settings.read() };
+    unsafe { ffi(input,input_len,output,output_len,mask,mask_len,w,h,c,s) }
+}
+#[no_mangle]
+pub extern "C" fn touchx_settings_size()->u32 { std::mem::size_of::<Settings>() as u32 }
+/// # Safety
+/// See touchx_render_u8. settings must be readable, aligned and initialized,
+/// settings_size must equal touchx_settings_size(), and settings must not alias output.
+#[no_mangle]
+pub unsafe extern "C" fn touchx_render_u8_v2(input:*const u8,input_len:usize,output:*mut u8,output_len:usize,
+    mask:*const u8,mask_len:usize,w:u32,h:u32,c:u32,settings:*const Settings,settings_size:u32)->i32 {
+    unsafe { ffi_v2(input,input_len,output,output_len,mask,mask_len,w,h,c,settings,settings_size) }
+}
+/// # Safety
+/// Same as touchx_render_u8_v2; 16-bit pointers and element lengths.
+#[no_mangle]
+pub unsafe extern "C" fn touchx_render_u16_v2(input:*const u16,input_len:usize,output:*mut u16,output_len:usize,
+    mask:*const u8,mask_len:usize,w:u32,h:u32,c:u32,settings:*const Settings,settings_size:u32)->i32 {
+    unsafe { ffi_v2(input,input_len,output,output_len,mask,mask_len,w,h,c,settings,settings_size) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,6 +231,20 @@ mod tests {
         assert_eq!(render_u8(&[1,2,3],&mut out,&[255],1,1,3,strong(),||true),Err(Error::Cancelled));assert_eq!(out,[7;3]);
         assert!(lengths(usize::MAX,2,3).is_err());
         assert_eq!(render_u8(&[1,2,3],&mut out,&[255],1,1,3,Settings{radius:0,..strong()},||false),Err(Error::Invalid));
+    }
+    #[test] fn v2_pointer_contract(){
+        let src=[170u8,120,90,180,130,100,170,120,90];
+        let mut out=[7u8;9]; let mask=[255u8;3]; let s=strong();
+        let sz=touchx_settings_size();
+        assert_eq!(sz,24);
+        let run=|o:&mut [u8;9],p:*const Settings,n:u32| unsafe{
+            touchx_render_u8_v2(src.as_ptr(),9,o.as_mut_ptr(),9,mask.as_ptr(),3,3,1,3,p,n)
+        };
+        assert_eq!(run(&mut out,std::ptr::null(),sz),1); assert_eq!(out,[7;9]);
+        assert_eq!(run(&mut out,&s,sz-1),1); assert_eq!(out,[7;9]);
+        assert_eq!(run(&mut out,&s,sz),0);
+        let mut legacy=[0u8;9]; assert_eq!(unsafe{touchx_render_u8(src.as_ptr(),9,legacy.as_mut_ptr(),9,mask.as_ptr(),3,3,1,3,s)},0);
+        assert_eq!(out,legacy);
     }
     #[test] fn ffi_rejects_overlap_and_null(){
         let mut data=[1u8,2,3];let p=data.as_mut_ptr();let mask=[255u8];
