@@ -67,6 +67,11 @@ jobs:
           cmp "$contents/MacOS/TouchX" "$dest/TouchX.plugin/Contents/MacOS/TouchX"
           codesign --verify --strict "$dest/TouchX.plugin"
       - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: TouchX-Retouch-Panel
+          path: host-tools/TouchX-Retouch.ccx
+      - uses: actions/upload-artifact@v4
         with:
           name: TouchX-Natural-dev-${{ matrix.os }}
           path: packages/*

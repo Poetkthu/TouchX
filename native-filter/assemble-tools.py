@@ -13,3 +13,21 @@ for name in ("index.html", "brush.js"):
     (dest / "mask-brush").mkdir(exist_ok=True)
     shutil.copy2(root / "mask-brush" / name, dest / "mask-brush")
 subprocess.run([sys.executable, str(root / "native-filter/qa/fixtures.py"), str(dest)],check=True)
+
+# Build the standalone panel from the maintained UXP controls and processing modules.
+import json
+import zipfile
+panel = root / "uxp-v0.6"
+archive = dest / "TouchX-Retouch.ccx"
+with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
+    manifest = json.loads((panel / "manifest.json").read_text(encoding="utf-8"))
+    manifest["version"] = "0.8.2"
+    package.writestr("manifest.json", json.dumps(manifest))
+    for name in ("style.css","host.js","engine.js","mask.js","color.js","local.js"):
+        package.write(panel / name, name)
+    html = (panel / "index.html").read_text(encoding="utf-8")
+    marker = '<div class="footer">'
+    assert html.count(marker) == 1
+    package.writestr("index.html", html.replace(marker, marker + '<sp-button id="nativeFilter">Open native filter on active layer</sp-button>'))
+    script = (panel / "main.js").read_text(encoding="utf-8")
+    package.writestr("main.js", script + "\n" + (root / "panel/native.js").read_text(encoding="utf-8"))
