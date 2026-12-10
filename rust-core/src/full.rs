@@ -1,5 +1,6 @@
 //! Full-resolution CPU controls ported from the v0.6 JS reference.
-use super::{Settings,Sample,Error,DIR,lengths,range,overlap,render_internal};
+use super::{Settings,Sample,Error,DIR,lengths,range,overlap,render_internal,render_parallel};
+use std::sync::atomic::AtomicBool;
 use std::{slice,panic::{catch_unwind,AssertUnwindSafe}};
 #[repr(C)]
 #[derive(Clone,Copy,Debug)]
@@ -63,9 +64,16 @@ pub(super) fn local<T:Sample>(input:&[T],mask:&[u8],w:usize,h:usize,c:usize,x:us
 }
 pub fn render_full_u8(i:&[u8],o:&mut[u8],m:&[u8],w:usize,h:usize,c:usize,s:FullSettings,cancel:impl FnMut()->bool)->Result<(),Error>{render_internal(i,o,m,w,h,c,s.texture,Some(&s),cancel)}
 pub fn render_full_u16(i:&[u16],o:&mut[u16],m:&[u8],w:usize,h:usize,c:usize,s:FullSettings,cancel:impl FnMut()->bool)->Result<(),Error>{render_internal(i,o,m,w,h,c,s.texture,Some(&s),cancel)}
+/// workers: 0 auto, 1 serial, 2..32 upper bound; cancel may leave partial output.
+pub fn render_full_parallel_u8(i:&[u8],o:&mut[u8],m:&[u8],w:usize,h:usize,c:usize,s:FullSettings,workers:u32,cancel:&AtomicBool)->Result<(),Error>{
+ render_parallel(i,o,m,w,h,c,s,workers,cancel)
+}
+pub fn render_full_parallel_u16(i:&[u16],o:&mut[u16],m:&[u8],w:usize,h:usize,c:usize,s:FullSettings,workers:u32,cancel:&AtomicBool)->Result<(),Error>{
+ render_parallel(i,o,m,w,h,c,s,workers,cancel)
+}
 #[no_mangle]
 pub extern "C" fn touchx_full_settings_size()->u32{std::mem::size_of::<FullSettings>() as u32}
-unsafe fn ffi<T:Sample>(input:*const T,il:usize,output:*mut T,ol:usize,mask:*const u8,ml:usize,w:u32,h:u32,c:u32,settings:*const FullSettings,sz:u32)->i32{
+unsafe fn ffi<T:Sample+Send+Sync>(input:*const T,il:usize,output:*mut T,ol:usize,mask:*const u8,ml:usize,w:u32,h:u32,c:u32,settings:*const FullSettings,sz:u32,workers:Option<u32>)->i32{
  let result=catch_unwind(AssertUnwindSafe(||{
   let(n,len)=lengths(w as usize,h as usize,c as usize)?;
   if il!=len||ol!=len||ml!=n||sz!=touchx_full_settings_size(){return Err(Error::Invalid);}
@@ -75,7 +83,7 @@ unsafe fn ffi<T:Sample>(input:*const T,il:usize,output:*mut T,ol:usize,mask:*con
   // Caller guarantees live, initialized, aligned allocations and exclusive output.
   let cfg=unsafe{settings.read()};if !cfg.valid(){return Err(Error::Invalid);}
   let(i,o,m)=unsafe{(slice::from_raw_parts(input,il),slice::from_raw_parts_mut(output,ol),slice::from_raw_parts(mask,ml))};
-  render_internal(i,o,m,w as usize,h as usize,c as usize,cfg.texture,Some(&cfg),||false)
+  match workers{Some(n)=>render_parallel(i,o,m,w as usize,h as usize,c as usize,cfg,n,&AtomicBool::new(false)),None=>render_internal(i,o,m,w as usize,h as usize,c as usize,cfg.texture,Some(&cfg),||false)}
  }));
  match result{Ok(Ok(()))=>0,Ok(Err(e))=>e as i32,Err(_)=>Error::Panic as i32}
 }
@@ -83,11 +91,19 @@ unsafe fn ffi<T:Sample>(input:*const T,il:usize,output:*mut T,ol:usize,mask:*con
 /// Live, aligned, initialized buffers of declared element lengths; output exclusively writable and disjoint.
 /// Settings size in bytes; no concurrent mutation. Discard output on error.
 #[no_mangle]
-pub unsafe extern "C" fn touchx_render_full_u8(i:*const u8,il:usize,o:*mut u8,ol:usize,m:*const u8,ml:usize,w:u32,h:u32,c:u32,s:*const FullSettings,sz:u32)->i32{unsafe{ffi(i,il,o,ol,m,ml,w,h,c,s,sz)}}
+pub unsafe extern "C" fn touchx_render_full_u8(i:*const u8,il:usize,o:*mut u8,ol:usize,m:*const u8,ml:usize,w:u32,h:u32,c:u32,s:*const FullSettings,sz:u32)->i32{unsafe{ffi(i,il,o,ol,m,ml,w,h,c,s,sz,None)}}
 /// # Safety
 /// Same as touchx_render_full_u8, with native-endian full-range u16 elements.
 #[no_mangle]
-pub unsafe extern "C" fn touchx_render_full_u16(i:*const u16,il:usize,o:*mut u16,ol:usize,m:*const u8,ml:usize,w:u32,h:u32,c:u32,s:*const FullSettings,sz:u32)->i32{unsafe{ffi(i,il,o,ol,m,ml,w,h,c,s,sz)}}
+pub unsafe extern "C" fn touchx_render_full_u16(i:*const u16,il:usize,o:*mut u16,ol:usize,m:*const u8,ml:usize,w:u32,h:u32,c:u32,s:*const FullSettings,sz:u32)->i32{unsafe{ffi(i,il,o,ol,m,ml,w,h,c,s,sz,None)}}
+/// # Safety
+/// Same buffer contract as serial full ABI. Synchronous; workers 0..32.
+#[no_mangle]
+pub unsafe extern "C" fn touchx_render_full_parallel_u8(i:*const u8,il:usize,o:*mut u8,ol:usize,m:*const u8,ml:usize,w:u32,h:u32,c:u32,s:*const FullSettings,sz:u32,workers:u32)->i32{unsafe{ffi(i,il,o,ol,m,ml,w,h,c,s,sz,Some(workers))}}
+/// # Safety
+/// Same as touchx_render_full_parallel_u8, with native-endian u16 elements.
+#[no_mangle]
+pub unsafe extern "C" fn touchx_render_full_parallel_u16(i:*const u16,il:usize,o:*mut u16,ol:usize,m:*const u8,ml:usize,w:u32,h:u32,c:u32,s:*const FullSettings,sz:u32,workers:u32)->i32{unsafe{ffi(i,il,o,ol,m,ml,w,h,c,s,sz,Some(workers))}}
 #[cfg(test)]
 mod tests{
  use super::*;

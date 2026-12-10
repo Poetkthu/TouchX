@@ -24,6 +24,15 @@ for case in cases:
     assert fn(src,len(src),out,len(out),*args)==0,case["mode"]
     err=max(abs(a-b) for a,b in zip(out,case["expected"]))
     assert err<=1,(case["bits"],case["c"],case["mode"],err)
+    parallel=getattr(lib,"touchx_render_full_parallel_u"+str(case["bits"]))
+    parallel.restype=C.c_int32
+    parallel.argtypes=fn.argtypes+[C.c_uint32]
+    parallel_out=(T*len(src))()
+    for workers in (0,1,4):
+        assert parallel(src,len(src),parallel_out,len(parallel_out),*args,workers)==0
+        assert list(parallel_out)==list(out)
+    assert parallel(src,len(src),parallel_out,len(parallel_out),*args,33)==1
+    assert list(parallel_out)==list(out)
     assert list(src)==case["data"]
     if case["mode"] in ("neutral","zero"): assert list(out)==list(src)
     for p,m in enumerate(case["mask"]):

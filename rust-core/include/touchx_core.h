@@ -31,6 +31,9 @@ typedef struct touchx_full_settings {
 uint32_t touchx_full_settings_size(void);
 int32_t touchx_render_full_u8(const uint8_t*,size_t,uint8_t*,size_t,const uint8_t*,size_t,uint32_t,uint32_t,uint32_t,const touchx_full_settings*,uint32_t);
 int32_t touchx_render_full_u16(const uint16_t*,size_t,uint16_t*,size_t,const uint8_t*,size_t,uint32_t,uint32_t,uint32_t,const touchx_full_settings*,uint32_t);
+/* Parallel extension: same buffer contract; workers 0 auto, 1 serial, 2..32 upper bound. */
+int32_t touchx_render_full_parallel_u8(const uint8_t*,size_t,uint8_t*,size_t,const uint8_t*,size_t,uint32_t,uint32_t,uint32_t,const touchx_full_settings*,uint32_t,uint32_t);
+int32_t touchx_render_full_parallel_u16(const uint16_t*,size_t,uint16_t*,size_t,const uint8_t*,size_t,uint32_t,uint32_t,uint32_t,const touchx_full_settings*,uint32_t,uint32_t);
 #ifdef __cplusplus
 }
 #endif

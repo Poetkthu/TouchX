@@ -1,3 +1,7 @@
+# TouchX v0.7.3 — Parallel CPU engine (development)
+
+[Parallel engine & benchmark guide](docs/RUST-v0.7.3.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP panel](docs/INSTALL-v0.6.md). v0.7.2 CI verified; v0.7.3 source and tests added, build pending. No native Photoshop installer.
+
 # TouchX v0.7.2 — Rust full CPU pipeline (development)
 
 [Native migration & audit](docs/RUST-v0.7.2.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP panel](docs/INSTALL-v0.6.md). Color/local processing source added; Rust build/parity pending. Older ABI preserved. No Photoshop installer.

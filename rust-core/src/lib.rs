@@ -2,7 +2,8 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::slice;
 mod full;
-pub use full::{FullSettings,render_full_u8,render_full_u16};
+pub use full::{FullSettings,render_full_u8,render_full_u16,render_full_parallel_u8,render_full_parallel_u16};
+use std::sync::atomic::{AtomicBool,Ordering};
 
 pub const MAX_PIXELS: usize = 24_000_000;
 pub const ABI_VERSION: u32 = 2;
@@ -71,15 +72,21 @@ fn render_internal<T: Sample>(input:&[T], output:&mut[T], mask:&[u8], w:usize,h:
         (s.fine_retention==100 && s.medium_retention==100 && s.coarse_retention==100))) {
         return Ok(());
     }
+    render_rows(input,output,mask,w,h,c,s,extra,0,h,cancelled)
+}
+
+// Each output slice owns whole rows; all references read the original full image.
+fn render_rows<T: Sample>(input:&[T],output:&mut[T],mask:&[u8],w:usize,h:usize,c:usize,
+    s:Settings,extra:Option<&FullSettings>,y0:usize,y1:usize,mut cancelled:impl FnMut()->bool)->Result<(),Error>{
     let radius=s.radius as isize;
     let radii=[((s.radius as f64/3.0).round() as isize).max(1),radius,radius*3];
     let thresholds=[24.0,32.0,42.0];
     let band=[1.0-s.fine_retention as f64/100.0,1.0-s.medium_retention as f64/100.0,1.0-s.coarse_retention as f64/100.0];
     let strength=s.smoothing as f64/100.0;
-    for y in 0..h {
+    for y in y0..y1 {
         if cancelled() { return Err(Error::Cancelled); }
         for x in 0..w {
-            let p=y*w+x; let i=p*c;
+            let p=y*w+x; let i=p*c; let oi=((y-y0)*w+x)*c;
             if mask[p]==0 || (c==4 && !input[i+3].opaque()) { continue; }
             let v=[input[i].code(),input[i+1].code(),input[i+2].code()];
             let mut blur=[[0.0;3];3];
@@ -120,12 +127,51 @@ fn render_internal<T: Sample>(input:&[T], output:&mut[T], mask:&[u8], w:usize,h:
                     for k in 0..3{delta[k]=t[k]-v[k];}
                 }
             }
-            for k in 0..3{output[i+k]=T::from_code(v[k]+mix*delta[k]);}
+            for k in 0..3{output[oi+k]=T::from_code(v[k]+mix*delta[k]);}
         }
     }
     if cancelled() { return Err(Error::Cancelled); }
     Ok(())
 }
+fn worker_count(requested:u32,h:usize,n:usize)->usize{
+    let available=std::thread::available_parallelism().map(|v|v.get()).unwrap_or(1);
+    let wanted=if requested==0 {available} else {requested as usize};
+    // Bound thread creation and avoid startup overhead for small preview images.
+    if n<262_144 {1} else {wanted.clamp(1,32).min(available).min(h)}
+}
+
+fn render_parallel<T:Sample+Send+Sync>(input:&[T],output:&mut[T],mask:&[u8],w:usize,h:usize,c:usize,
+    s:FullSettings,workers:u32,cancel:&AtomicBool)->Result<(),Error>{
+    let(n,len)=lengths(w,h,c)?;
+    if input.len()!=len||output.len()!=len||mask.len()!=n||!s.valid()||workers>32{return Err(Error::Invalid);}
+    if cancel.load(Ordering::Relaxed){return Err(Error::Cancelled);}
+    let count=worker_count(workers,h,n);
+    if count==1{return render_internal(input,output,mask,w,h,c,s.texture,Some(&s),||cancel.load(Ordering::Relaxed));}
+    output.copy_from_slice(input);
+    let t=s.texture;
+    if t.amount==0||(!s.active()&&(t.smoothing==0||(t.fine_retention==100&&t.medium_retention==100&&t.coarse_retention==100))){return Ok(());}
+    // No shared mutable output, no per-worker image copies, no halo truncation.
+    let rows_per=(h+count-1)/count;
+    let stride=w*c;
+    std::thread::scope(|scope|{
+        let mut handles=Vec::with_capacity(count);
+        for (index,chunk) in output.chunks_mut(rows_per*stride).enumerate(){
+            let y0=index*rows_per;let y1=y0+chunk.len()/stride;
+            let cfg=&s;
+            handles.push(scope.spawn(move || render_rows(input,chunk,mask,w,h,c,t,Some(cfg),y0,y1,||cancel.load(Ordering::Relaxed))));
+        }
+        let mut result=Ok(());
+        for handle in handles{
+            match handle.join(){
+                Ok(Ok(()))=>{},
+                Ok(Err(e))=>{if result.is_ok(){result=Err(e);}},
+                Err(_)=>{result=Err(Error::Panic);}
+            }
+        }
+        result
+    })
+}
+
 /// Packed RGB/RGBA, explicit 8-bit selection. Output may be partial on cancellation.
 pub fn render_u8(input:&[u8],output:&mut[u8],mask:&[u8],w:usize,h:usize,c:usize,s:Settings,
     cancelled:impl FnMut()->bool)->Result<(),Error> {
@@ -216,6 +262,44 @@ pub unsafe extern "C" fn touchx_render_u16_v2(input:*const u16,input_len:usize,o
 mod tests {
     use super::*;
     fn strong()->Settings { Settings{smoothing:100,fine_retention:0,medium_retention:0,coarse_retention:0,radius:3,amount:100} }
+    #[test] fn row_partition_exact(){
+        let(w,h,c)=(31,19,4);
+        let mut src=vec![0u16;w*h*c];let mut mask=vec![0u8;w*h];
+        for p in 0..w*h{
+            let q=((p*17)%23) as u16;
+            src[p*c..p*c+4].copy_from_slice(&[(160+q)*257,(120+q)*257,(90+q)*257,if p%17==0{65534}else{65535}]);
+            mask[p]=[0,64,128,255][p%4];
+        }
+        let s=FullSettings{spot:37,local_shadow:21,yellow:31,hue:-12,..FullSettings::default()};
+        let mut expected=src.clone();render_full_u16(&src,&mut expected,&mask,w,h,c,s,||false).unwrap();
+        let mut actual=src.clone();
+        for (index,chunk) in actual.chunks_mut(4*w*c).enumerate(){
+            let y0=index*4;let y1=y0+chunk.len()/(w*c);
+            render_rows(&src,chunk,&mask,w,h,c,s.texture,Some(&s),y0,y1,||false).unwrap();
+        }
+        assert_eq!(actual,expected);
+    }
+    #[test] fn parallel_equivalence_and_validation(){
+        let(w,h,c)=(520,510,3);let n=w*h;
+        let src:Vec<u8>=(0..n*c).map(|i|100+(i%37) as u8).collect();
+        let mask:Vec<u8>=(0..n).map(|i|[0,128,255][i%3]).collect();
+        let mut a=vec![0;n*c];let mut b=a.clone();
+        let s=FullSettings{spot:23,local_shadow:13,hue:10,..FullSettings::default()};
+        let cancel=AtomicBool::new(false);
+        render_full_u8(&src,&mut a,&mask,w,h,c,s,||false).unwrap();
+        for workers in [0,1,2,4]{
+            render_full_parallel_u8(&src,&mut b,&mask,w,h,c,s,workers,&cancel).unwrap();assert_eq!(a,b);
+        }
+        assert_eq!(render_full_parallel_u8(&src,&mut b,&mask,w,h,c,s,33,&cancel),Err(Error::Invalid));
+        cancel.store(true,Ordering::Relaxed);let snapshot=b.clone();
+        assert_eq!(render_full_parallel_u8(&src,&mut b,&mask,w,h,c,s,2,&cancel),Err(Error::Cancelled));assert_eq!(b,snapshot);
+    }
+    #[test] fn worker_policy(){
+        assert_eq!(worker_count(32,100,10000),1);
+        assert_eq!(worker_count(1,100,1000000),1);
+        assert_eq!(worker_count(32,1,1000000),1);
+        assert!((1..=32).contains(&worker_count(0,100,1000000)));
+    }
     #[test] fn zero_identity(){
         let src=[170,120,90,180,130,100,170,120,90];
         let mut out=[0;9];
