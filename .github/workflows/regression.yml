@@ -49,6 +49,12 @@ jobs:
           python3 -X faulthandler tests/rust_abi_smoke.py
           python3 -X faulthandler tests/rust_full_smoke.py
           cargo run --release --locked --manifest-path rust-core/Cargo.toml --example benchmark -- 1
+      - name: Apple Metal prototype compile and GPU parity
+        if: runner.os == 'macOS'
+        run: |
+          cmake -S native-metal -B build-metal -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-metal --config Release
+          ctest --test-dir build-metal -C Release --verbose
       - name: Native C++ ABI verification
         run: |
           cmake -S tests/native_abi -B build-abi -DCMAKE_BUILD_TYPE=Release
@@ -56,7 +62,7 @@ jobs:
           ctest --test-dir build-abi -C Release --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
-          name: TouchX-v0.7.4-native-library-${{ matrix.os }}
+          name: TouchX-v0.7.5-native-library-${{ matrix.os }}
           path: |
             rust-core/target/release/touchx_core.dll
             rust-core/target/release/libtouchx_core.dylib

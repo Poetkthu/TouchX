@@ -1,3 +1,7 @@
+# TouchX v0.7.5 — Experimental Apple Metal texture backend
+
+[Metal build and QA](docs/RUST-v0.7.5.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP](docs/INSTALL-v0.6.md). v0.7.4 CI verified; experimental GPU texture source added; GPU execution unverified. Full pipeline remains CPU. No native Photoshop installer.
+
 # TouchX v0.7.4 — Native bridge & backend policy (development)
 
 [Bridge and benchmark evidence](docs/RUST-v0.7.4.md) · [CI](https://github.com/Poetkthu/TouchX/actions) · [Current UXP panel](docs/INSTALL-v0.6.md). v0.7.3 CI verified. SDK-independent C++ bridge added; v0.7.4 CI pending. GPU unavailable, CPU fallback explicit; no native Photoshop installer.
