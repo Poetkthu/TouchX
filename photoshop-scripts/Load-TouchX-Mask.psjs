@@ -1,7 +1,7 @@
 const { app, imaging } = require("photoshop");
 const { storage } = require("uxp");
 
-async function loadMask() {
+async function loadMask(write = action => action(), cancelled = () => false) {
   if (!app.documents.length) throw Error("Open the target portrait first.");
   const target = app.activeDocument;
   const { id, width, height } = target;
@@ -23,12 +23,16 @@ async function loadMask() {
     width, height, components: 1, colorSpace: "Grayscale", colorProfile: "Gray Gamma 2.2"
   });
   try {
-    if (app.activeDocument.id !== id || app.activeDocument.width !== width || app.activeDocument.height !== height)
-      throw Error("Target document changed. Run the script again.");
-    await imaging.putSelection({
-      documentID: id, imageData, replace: true, targetBounds: { left: 0, top: 0 },
-      commandName: "Load TouchX mask selection"
+    await write(async () => {
+      if (cancelled()) throw Error("Cancelled");
+      if (!app.documents.length || app.activeDocument.id !== id || app.activeDocument.width !== width || app.activeDocument.height !== height)
+        throw Error("Target document changed. Import the mask again.");
+      await imaging.putSelection({
+        documentID: id, imageData, replace: true, targetBounds: { left: 0, top: 0 },
+        commandName: "Load TouchX mask selection"
+      });
     });
+    return true;
   } finally {
     imageData.dispose();
   }

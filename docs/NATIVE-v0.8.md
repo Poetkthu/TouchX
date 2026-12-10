@@ -30,7 +30,7 @@ For direct Photoshop selection import, generate the mask at the same size as the
 python ai-mask/portrait_mask.py --model selfie.tflite --image portrait.png --protect-eyewear --output skin.pgm
 ```
 
-In Photoshop choose **File → Scripts → Browse**, run `TouchX-Tools/Load-TouchX-Mask.psjs`, then select `skin.pgm`. This replaces the active selection. Inspect it in Quick Mask, exit Quick Mask and reload the layer in the TouchX panel for Preview or Apply.
+In the 0.8.5 dockable panel, click **Import mask** and choose the PGM. The panel replaces the document selection, reloads the layer and opens its Mask preview. The standalone route also works. In Photoshop choose **File → Scripts → Browse**, run `TouchX-Tools/Load-TouchX-Mask.psjs`, then select `skin.pgm`. This replaces the active selection. Inspect it in Quick Mask, exit Quick Mask and reload the layer in the TouchX panel for Preview or Apply.
 
 Use curl.exe in Windows PowerShell. Input is an orientation-normalized RGB portrait, up to 24 MP. Face coverage requires a segmented face and matching detected facial oval. Eyes, brows and lips are excluded using landmark hulls. For a portrait with glasses, add `--protect-eyewear` to reserve a band around the lenses, bridge and frames on each detected face. This also excludes skin seen through the lenses. Review the resulting mask for oversized or angled frames. Optional --include-body adds confident body-skin predictions. Faces missed by the detector can produce an empty facial mask. Small or occluded faces, extreme poses, varied lighting and skin tones require visual review. Use the [brush and selection guide](SELECTION-v0.7.13.md) to inspect, correct and import the mask before filtering.
 

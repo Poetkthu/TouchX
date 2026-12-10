@@ -35,7 +35,7 @@ jobs:
             cp "$folder/TouchX-portrait.png" "$RUNNER_TEMP/portrait/$scene.png"
           done
       - name: Check exported PGM with the Photoshop selection script
-        run: node photoshop-scripts/test-selection.cjs "$RUNNER_TEMP/hopper-eyewear"
+        run: node photoshop-scripts/test-selection.cjs "$RUNNER_TEMP/hopper-eyewear" packaged-panel/import-mask.js
       - uses: actions/upload-artifact@v4
         with:
           name: TouchX-portrait-preview

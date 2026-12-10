@@ -1,6 +1,6 @@
 # TouchX for Photoshop
 
-For the dockable retouch panel, install `TouchX-Retouch.ccx` with Creative Cloud, then open **Plugins → TouchX → TouchX Local Retouch** in Photoshop 25+. The Windows installer offers the panel installation on its final screen. **Filter → TouchX → TouchX Natural** opens the separate native filter dialog.
+For the dockable retouch panel, install `TouchX-Retouch.ccx` with Creative Cloud, then open **Plugins → TouchX → TouchX Local Retouch** in Photoshop 25+. Panel 0.8.5 can open a TouchX `.pgm` selection using **Import mask**. The Windows installer offers the panel installation on its final screen. **Filter → TouchX → TouchX Natural** opens the separate native filter dialog.
 
 [Windows and Apple Silicon builds](https://github.com/Poetkthu/TouchX/actions/workflows/native-filter.yml) · [Installation, offline portrait masks and host QA](docs/NATIVE-v0.8.md)
 

@@ -3,7 +3,8 @@ const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
 const AsyncFunction = (async function() {}).constructor;
 const run = new AsyncFunction("require", readFileSync(join(__dirname, "Load-TouchX-Mask.psjs"), "utf8"));
-async function check(kind, fixture) {
+async function check(kind, fixture, packagedLoader) {
+  let modal = false;
   const size = fixture ? JSON.parse(readFileSync(join(fixture, "size.json"))) : {width:4, height:1};
   const expected = fixture ? readFileSync(join(fixture, "mask.gray")) : Buffer.from([10,0,128,255]);
   const target = {id: 6, ...size};
@@ -23,12 +24,24 @@ async function check(kind, fixture) {
       return {dispose(){disposals++;}};
     },
     putSelection: async options => {
+      if (packagedLoader) assert.equal(modal, true);
       assert.equal(options.documentID,6); assert.equal(options.replace,true);
       if (kind === "failure") throw Error("simulated host failure");
       writes++;
     }
   };
-  const action = run(name => name === "uxp" ? {storage} : {app,imaging});
+  const dependencies = name => name === "uxp" ? {storage} : {app,imaging};
+  let action;
+  if (packagedLoader) {
+    const mod = {exports:{}};
+    new Function("require", "module", readFileSync(packagedLoader, "utf8"))(dependencies, mod);
+    action = mod.exports(async write => {
+      modal = true;
+      try { return await write(); } finally { modal = false; }
+    });
+  } else {
+    action = run(dependencies);
+  }
   if (["size","shape","switch","failure"].includes(kind)) await assert.rejects(action);
   else await action;
   assert.equal(writes, Number(kind === "success"));
@@ -40,6 +53,11 @@ async function check(kind, fixture) {
   console.log("Six Photoshop selection script contract cases passed.");
   if (process.argv[2]) {
     await check("success", process.argv[2]);
+    if (process.argv[3]) {
+      for (const kind of ["success","cancel","size","switch","failure"]) {
+        await check(kind, process.argv[2], process.argv[3]);
+      }
+    }
     console.log("Real portrait PGM: every selection coverage byte matches the native render mask.");
   }
 })().catch(error => {console.error(error); process.exitCode = 1;});
