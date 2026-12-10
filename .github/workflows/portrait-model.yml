@@ -25,7 +25,16 @@ jobs:
       - run: python -m zipfile -e host-tools/TouchX-Retouch.ccx packaged-panel
       - run: node panel/check-portrait.cjs packaged-panel "$RUNNER_TEMP/portrait"
       - run: python ai-mask/preview_sheet.py "$RUNNER_TEMP/portrait"
+      - name: Verify second portrait under three lighting conditions
+        run: |
+          for scene in hopper hopper-dim hopper-bright; do
+            folder="$RUNNER_TEMP/$scene"
+            python ai-mask/test_portrait_model.py "$RUNNER_TEMP/selfie.tflite" "$folder" "$scene"
+            node panel/check-portrait.cjs packaged-panel "$folder"
+            python ai-mask/preview_sheet.py "$folder" "$scene"
+            cp "$folder/TouchX-portrait.png" "$RUNNER_TEMP/portrait/$scene.png"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: TouchX-portrait-preview
-          path: ${{ runner.temp }}/portrait/TouchX-portrait.png
+          path: ${{ runner.temp }}/portrait/*.png
