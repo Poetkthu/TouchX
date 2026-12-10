@@ -25,9 +25,9 @@ jobs:
       - run: python -m zipfile -e host-tools/TouchX-Retouch.ccx packaged-panel
       - run: node panel/check-portrait.cjs packaged-panel "$RUNNER_TEMP/portrait"
       - run: python ai-mask/preview_sheet.py "$RUNNER_TEMP/portrait"
-      - name: Verify second portrait under three lighting conditions
+      - name: Verify exposure variants and opt-in eyewear protection
         run: |
-          for scene in hopper hopper-dim hopper-bright; do
+          for scene in hopper hopper-dim hopper-bright hopper-eyewear; do
             folder="$RUNNER_TEMP/$scene"
             python ai-mask/test_portrait_model.py "$RUNNER_TEMP/selfie.tflite" "$folder" "$scene"
             node panel/check-portrait.cjs packaged-panel "$folder"

@@ -15,14 +15,17 @@ else:
     from PIL import ImageEnhance
     with Image.open(Path(get_data_path()) / "sample_data" / "grace_hopper.jpg") as original:
         photo = ImageEnhance.Brightness(original.convert("RGB")).enhance(
-            {"hopper": 1.0, "hopper-dim": 0.65, "hopper-bright": 1.25}[case])
+            {"hopper": 1.0, "hopper-eyewear": 1.0, "hopper-dim": 0.65, "hopper-bright": 1.25}[case])
 print(f"Portrait fixture: {case}")
-face = np.asarray(segment(sys.argv[1], photo))
+eyewear = case == "hopper-eyewear"
+face = np.asarray(segment(sys.argv[1], photo, protect_eyewear=eyewear))
 all_skin = np.asarray(segment(sys.argv[1], photo, include_body=True))
 assert face.shape == (photo.height, photo.width)
 assert np.all(all_skin >= face)
 # Fixed left cheek and upper-left background patches in the NASA fixture.
 cheek = face[112:120, 188:197] if case == "astronaut" else face[234:242, 307:315]
+if eyewear:
+    cheek = face[248:256, 307:315]
 background = face[8:40, 8:40]
 print(f"Cheek coverage mean={cheek.mean():.1f}/255; background max={background.max()}; "
       f"selected pixels={np.count_nonzero(face)}")
@@ -54,6 +57,26 @@ changed = np.any(delta, axis=2)
 assert changed.any() and not changed[face == 0].any()
 print(f"Native texture test: {changed.sum()} edited pixels, protected pixels unchanged, "
       f"largest RGB difference {delta.max()}/255")
+
+if eyewear:
+    from PIL import ImageDraw
+    # Fixed image-space annotations independent of the landmark detector.
+    rims = Image.new("L", photo.size)
+    pen = ImageDraw.Draw(rims)
+    for path in (
+        [(176,184),(188,211),(200,226),(211,231),(224,231),(238,225),(246,205),(251,189)],
+        [(249,186),(257,183),(268,183),(277,186)],
+        [(274,188),(281,211),(291,226),(301,229),(315,228),(330,216),(339,198),(345,181)],
+    ):
+        pen.line(path, fill=255, width=5)
+    region = np.asarray(rims) != 0
+    baseline = Path(sys.argv[2]).parent / "hopper"
+    baseline_render = np.fromfile(baseline / "native.rgb", np.uint8).reshape(source.shape)
+    prior_edits = np.any(baseline_render != source, axis=2)
+    print(f"Annotated frame samples: {region.sum()} pixels, "
+          f"default edits={prior_edits[region].sum()}, protected edits={changed[region].sum()}")
+    assert not face[region].any() and not changed[region].any()
+    assert prior_edits[region].any()
 
 if len(sys.argv) > 2:
     import json
