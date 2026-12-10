@@ -1,8 +1,30 @@
-# TouchX for Photoshop
+# TouchX for Photoshop — development preview
 
-For the dockable retouch panel, install `TouchX-Retouch.ccx` with Creative Cloud, then open **Plugins → TouchX → TouchX Local Retouch** in Photoshop 25+. In panel 0.8.6, **Import mask** opens a TouchX `.pgm` selection. Choose **Split** to move the before/after boundary across the portrait. The Windows installer offers the panel installation on its final screen. **Filter → TouchX → TouchX Natural** opens the separate native filter dialog.
+TouchX is an independent offline portrait retouching project. The dockable Photoshop 25+ UXP panel is the primary interface; the native filter is a separate entry point. Rust is the engine source of truth.
 
-[Windows and Apple Silicon builds](https://github.com/Poetkthu/TouchX/actions/workflows/native-filter.yml) · [Installation, offline portrait masks and host QA](docs/NATIVE-v0.8.md)
+## Install and verify
+
+- [Windows x64 and Apple Silicon installer CI](https://github.com/Poetkthu/TouchX/actions/workflows/native-filter.yml): choose a successful run and download the matching artifact. Windows EXE and macOS PKG/DMG are development packages, not stable releases.
+- Extract the artifact ZIP, compare the payload SHA-256 against its supplied checksum manifest, and follow [native installation instructions](docs/NATIVE-v0.8.md). On macOS open the DMG and use the included PKG. Install the CCX through Adobe Creative Cloud where host policy permits.
+- Packages lack verified publisher signing/notarization. Do not disable system-wide security protections. See [external blockers](docs/V1-BLOCKERS.md).
+
+## Quick workflow
+
+1. Open a disposable copy of a portrait in Photoshop 25+.
+2. Open **Plugins → TouchX → TouchX Local Retouch** and load the image.
+3. Import a TouchX PGM mask or use the supported selection workflow.
+4. Adjust retouch settings and use Split to inspect the before/after boundary.
+5. Apply as a new layer; verify original pixels and selection are preserved.
+
+The separate native filter is available under **Filter → TouchX → TouchX Natural** where installed. These are intended workflows, not verified real-host acceptance.
+
+## Release status
+
+See [v1 plan](docs/V1-PLAN.md), [host QA checklist](docs/V1-HOST-QA.md), and [CI](https://github.com/Poetkthu/TouchX/actions). Automated builds do not establish real Photoshop compatibility. No v1 stable claim is made.
+
+## Historical development notes
+
+The entries below describe their original snapshots, not current capabilities or current test status.
 
 # TouchX 0.8.0 — Native Photoshop development build
 
