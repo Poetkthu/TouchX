@@ -1,3 +1,7 @@
+# TouchX v0.7.11 — Offline mask brush (development)
+
+[Open the brush and edit a mask](docs/MASK-BRUSH-v0.7.11.md). Protect or include areas on an existing mask, view a reference portrait and export an 8-bit grayscale PNG.
+
 # TouchX v0.7.10 — Faster offline mask inset (development)
 
 [Usage and QA](docs/AI-MASK-v0.7.10.md). Six local refinement tests passed, including reference comparisons for all supported inset radii.

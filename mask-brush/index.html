@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TouchX Mask Brush</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#16191c;color:#f4f5f6;font:15px Inter,system-ui,sans-serif}header,main{padding:16px 22px}header{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;border-bottom:1px solid #45484b}h1{font:600 1.1rem Orbitron,system-ui;margin:0}label,button,select,input{font:inherit}button,select,input::file-selector-button{background:#30363b;color:#fff;border:1px solid #666;border-radius:5px;padding:5px 9px}button:disabled{opacity:.45}label{display:inline-flex;gap:.45rem;align-items:center}input[type=file]{max-width:16rem}#view{display:inline-grid;max-width:100%;background:#111}canvas,#photo{grid-area:1/1;width:100%;max-height:72vh;aspect-ratio:var(--ratio);object-fit:fill}#photo{height:100%}canvas{position:relative;touch-action:none;cursor:crosshair}#view.overlay canvas{mix-blend-mode:screen;opacity:.55}#view{isolation:isolate}p{color:#d3d7da}
+</style>
+<header><h1>TouchX Mask Brush</h1><label>Mask PNG <input id="open" type="file" accept="image/png"></label><label>Reference PNG <input id="reference" type="file" accept="image/png" disabled></label></header>
+<main><p role="status" id="status">Open an 8-bit grayscale mask. White areas receive retouching.</p>
+<fieldset id="controls" disabled><legend>Brush</legend>
+<label>Mode <select id="mode"><option value="black">Protect</option><option value="white">Include</option></select></label>
+<label>Radius <input type="range" id="radius" min="1" max="128" value="12"><output id="size">12 px</output></label>
+<label><input type="checkbox" id="overlay" disabled>Show reference</label>
+<button id="undo" disabled>Undo stroke</button> <button id="save">Save mask PNG</button></fieldset>
+<div id="view" hidden><img id="photo" alt="" hidden><canvas width="1" height="1" aria-label="Editable grayscale mask"></canvas></div>
+</main><script src="brush.js"></script></html>
