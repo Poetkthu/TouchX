@@ -37,6 +37,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" native-filter/installer.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python native-filter/check-binary.py build-filter/Release/TouchX.8bf
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $dest = Join-Path $env:RUNNER_TEMP TouchXPluginTest
           $proc = Start-Process packages/TouchX-Natural-Windows-x64.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=`"$dest`"" -Wait -PassThru
           if ($proc.ExitCode -or (Get-FileHash "$dest/TouchX.8bf").Hash -ne (Get-FileHash build-filter/Release/TouchX.8bf).Hash) { throw "Installed payload mismatch" }
@@ -53,9 +55,15 @@ jobs:
           python3 native-filter/bundle-info.py "$contents/Info.plist"
           codesign --force --sign - pkgroot/TouchX.plugin
           codesign --verify --strict pkgroot/TouchX.plugin
+          python3 native-filter/check-binary.py "$contents/MacOS/TouchX"
           pkgbuild --root pkgroot --identifier org.touchx.natural --version 0.8.0 --install-location "/Library/Application Support/Adobe/Plug-Ins/CC/TouchX" packages/TouchX-Natural-macOS-arm64.pkg
           pkgutil --expand-full packages/TouchX-Natural-macOS-arm64.pkg "$RUNNER_TEMP/touchx-expanded"
           cmp "$contents/MacOS/TouchX" "$RUNNER_TEMP/touchx-expanded/Payload/TouchX.plugin/Contents/MacOS/TouchX"
+          dest="/Library/Application Support/Adobe/Plug-Ins/CC/TouchX"
+          test ! -e "$dest"
+          sudo installer -pkg packages/TouchX-Natural-macOS-arm64.pkg -target /
+          cmp "$contents/MacOS/TouchX" "$dest/TouchX.plugin/Contents/MacOS/TouchX"
+          codesign --verify --strict "$dest/TouchX.plugin"
       - uses: actions/upload-artifact@v4
         with:
           name: TouchX-Natural-dev-${{ matrix.os }}

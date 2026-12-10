@@ -6,10 +6,44 @@ from pathlib import Path
 
 import mediapipe as mp
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
+from scipy.spatial import ConvexHull, QhullError
 
 DIGEST = "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0"
 MODEL_BYTES = 16371837
+
+
+def face_regions(preview):
+    """Allowed facial oval and protected eye, brow and lip regions on the model grid."""
+    mesh = mp.solutions.face_mesh
+    allowed = Image.new("L", preview.size)
+    protected = Image.new("L", preview.size)
+    with mesh.FaceMesh(static_image_mode=True, max_num_faces=8) as detector:
+        faces = detector.process(np.asarray(preview)).multi_face_landmarks or []
+    for face in faces:
+        points = np.array([(p.x * preview.width, p.y * preview.height) for p in face.landmark])
+        # Inflate feature borders slightly to preserve lashes and lip edges.
+        padding = max(1, round(np.linalg.norm(points[33] - points[263]) * 0.035))
+        oval = Image.new("L", preview.size)
+        features = Image.new("L", preview.size)
+        try:
+            for edges, target in ((mesh.FACEMESH_FACE_OVAL, oval),
+                                  (mesh.FACEMESH_LEFT_EYE, features),
+                                  (mesh.FACEMESH_RIGHT_EYE, features),
+                                  (mesh.FACEMESH_LEFT_EYEBROW, features),
+                                  (mesh.FACEMESH_RIGHT_EYEBROW, features),
+                                  (mesh.FACEMESH_LIPS, features)):
+                region = points[sorted({i for edge in edges for i in edge})]
+                hull = [tuple(region[i]) for i in ConvexHull(region).vertices]
+                draw = ImageDraw.Draw(target)
+                draw.polygon(hull, fill=255)
+                if target is features:
+                    draw.line(hull + hull[:1], fill=255, width=2*padding+1, joint="curve")
+        except (QhullError, ValueError):
+            continue
+        allowed.paste(255, mask=oval)
+        protected.paste(255, mask=features)
+    return np.asarray(allowed) > 0, np.asarray(protected) > 0
 
 
 def segment(model, image, include_body=False, threshold=0.8):
@@ -26,6 +60,7 @@ def segment(model, image, include_body=False, threshold=0.8):
     options = mp.tasks.vision.ImageSegmenterOptions(
         base_options=mp.tasks.BaseOptions(model_asset_buffer=blob),
         output_confidence_masks=True, output_category_mask=True)
+    oval, protected = face_regions(preview)
     with mp.tasks.vision.ImageSegmenter.create_from_options(options) as engine:
         result = engine.segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.asarray(preview).copy()))
         winner = result.category_mask.numpy_view()
@@ -35,6 +70,9 @@ def segment(model, image, include_body=False, threshold=0.8):
         for label in ((2, 3) if include_body else (3,)):
             confidence = result.confidence_masks[label].numpy_view()
             eligible = (winner == label) & (confidence >= threshold)
+            eligible &= ~protected
+            if label == 3:
+                eligible &= oval
             coverage[eligible] = np.rint(255 * confidence[eligible]).astype(np.uint8)
     return Image.fromarray(coverage).resize(image.size, Image.Resampling.NEAREST)
 
