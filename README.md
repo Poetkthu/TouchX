@@ -1,3 +1,14 @@
+# TouchX — Portrait Retouch
+
+**v0.2.0 release candidate — Photoshop UXP development panel.** Download the repository ZIP and follow [installation and usage](docs/INSTALL-v0.2.md). This candidate has no signed CCX or native .8bf installer; actual Photoshop host verification is pending.
+
+- [Installation and Burmese quick start](docs/INSTALL-v0.2.md)
+- [QA evidence and manual release gates](docs/QA-v0.2.md)
+- [Architecture decision](docs/ARCHITECTURE-v0.2.md)
+- Run regression checks: `node tests/v02_tests.js` (Node 18+).
+
+The original v0.1.0 native foundation remains below, unchanged as a separate development implementation.
+
 # TouchX 0.1.0 — development foundation
 
 Independent, offline portrait retouching project. This is an early development snapshot, not a production Photoshop filter or a SkinFiner binary modification.

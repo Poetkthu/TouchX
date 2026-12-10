@@ -1,0 +1,32 @@
+{
+  "manifestVersion": 5,
+  "id": "com.touchx.personal.rc",
+  "name": "TouchX",
+  "version": "0.2.0",
+  "main": "index.html",
+  "host": {
+    "app": "PS",
+    "minVersion": "25.0.0"
+  },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "touchxRetouch",
+      "label": {
+        "default": "TouchX Retouch"
+      },
+      "minimumSize": {
+        "width": 300,
+        "height": 480
+      },
+      "preferredDockedSize": {
+        "width": 340,
+        "height": 740
+      },
+      "preferredFloatingSize": {
+        "width": 440,
+        "height": 780
+      }
+    }
+  ]
+}

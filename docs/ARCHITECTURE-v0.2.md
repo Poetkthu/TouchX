@@ -1,0 +1,3 @@
+# Implementation direction
+
+The existing v0.1 C++/Qt code remains the native workbench foundation. v0.2 is a Photoshop UXP release candidate (JavaScript CPU implementation) to unblock practical host testing without Adobe native SDK or Rust compiler. Rust remains the planned long-term engine, not a claim about current code. Future C ABI, C++ host adapter, native Filter SDK, Qt and GPU integration are separately gated. Avoid maintaining divergent production engines; UXP preview and apply now use one engine.

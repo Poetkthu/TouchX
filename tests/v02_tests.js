@@ -1,0 +1,37 @@
+'use strict';
+const run = async(E,makeHost)=>{
+ let count=0;const check=(condition,name)=>{if(!condition)throw Error('FAIL '+name);count++;};const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ const fixture=(w,h,Type=Uint8Array)=>{const a=new Type(w*h*3),q=Type===Uint16Array?257:1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*3,noise=(x*17+y*31)%13-6;a[i]=(175+noise)*q;a[i+1]=(127+noise)*q;a[i+2]=(100+noise)*q;}return {w,h,c:3,data:a,profile:'sRGB IEC61966-2.1'};};
+ const p=fixture(64,64),original=new Uint8Array(p.data),full={smooth:60,texture:45,even:15,red:12,skin:false};
+ check(equal(await E.render(p,{amount:0}),p.data),'master zero identity');
+ check(equal(await E.render(p,{smooth:0,even:0,red:0,light:0}),p.data),'disabled effects identity');
+ let a=await E.render(p,full);check(!equal(a,p.data),'effect changes textured fixture');check(equal(original,p.data),'immutable source');
+ const flat={w:12,h:12,c:3,data:new Uint8Array(432).fill(120)};check(equal(await E.render(flat,{...full,light:0}),flat.data),'flat field identity');
+ const edge={w:2,h:1,c:3,data:new Uint8Array([0,0,0,255,255,255])};check(equal(await E.render(edge,{...full,light:0}),edge.data),'black white edge protected');
+ const cool={w:2,h:1,c:3,data:new Uint8Array([30,50,180,34,60,170])};check(equal(await E.render(cool,{...full,skin:true,light:20}),cool.data),'cool color mask excluded');
+ const alpha={w:2,h:1,c:4,data:new Uint8Array([180,120,100,0,176,125,100,255])};check(equal(await E.render(alpha,{...full,light:0}),alpha.data),'transparent pixel and neighbor protected');
+ const high=fixture(32,32,Uint16Array);high.data[0]+=17;const result=await E.render(high,{...full,light:5});check(result instanceof Uint16Array&&result.length===high.data.length,'16-bit type and size');check(result.some(v=>v%257!==0),'16-bit precision retained');
+ const mask=await E.render(p,{skin:true},{mask:true});check(mask.length===p.w*p.h*3&&mask.every(v=>v>=0&&v<=255),'mask dimensions and range');
+ check((await E.render(cool,{skin:true},{mask:true})).every(v=>v===0),'mask excludes blue');
+ const comp=E.comparison(p,a);check(comp.slice(0,96).every((v,i)=>v===p.data[i]),'comparison original half');check(comp.slice(96,192).every((v,i)=>v===a[96+i]),'comparison result half');
+ let threw=false;try{await E.render({...p,w:0},full);}catch(e){threw=true;}check(threw,'invalid dimensions rejected');
+ threw=false;try{await E.render(p,{smooth:NaN});}catch(e){threw=true;}check(threw,'invalid settings rejected');
+ let cancel=false;threw=false;try{await E.render(p,full,{pause:async()=>{cancel=true;},cancel:()=>cancel});}catch(e){threw=e.message==='Cancelled';}check(threw,'cooperative cancellation');
+ let last=0;await E.render(p,full,{progress:v=>{if(v<last||v>1)throw Error('bad progress');last=v;}});check(last===1,'progress completes monotonically');
+ const distance=(a,b)=>a.reduce((n,v,i)=>n+Math.abs(v-b[i]),0);
+ const lo=await E.render(p,{smooth:70,texture:0,even:0,red:0,skin:false}),hi=await E.render(p,{smooth:70,texture:100,even:0,red:0,skin:false});check(distance(hi,p.data)<distance(lo,p.data),'texture retention reduces smoothing change');
+ const small=fixture(1000,1000);const start=Date.now();await E.render(small,full);const elapsed=Date.now()-start;
+ // Test the real host adapter against an explicit fake Photoshop API.
+ const log=[],C={DocumentMode:{RGB:'rgb'},BitsPerChannelType:{EIGHT:8,SIXTEEN:16},LayerKind:{NORMAL:'pixel'},BlendMode:{NORMAL:'normal'},ElementPlacement:{PLACEBEFORE:'before'}};
+ const l={id:2,name:'Photo',kind:'pixel',visible:true,opacity:100,fillOpacity:100,blendMode:'normal',isClippingMask:false,parent:null,boundsNoEffects:{left:0,top:0,right:64,bottom:64}};
+ const d={id:1,width:64,height:64,mode:'rgb',bitsPerChannel:8,activeLayers:[l],selection:{bounds:null},quickMaskMode:false,colorProfileName:p.profile,activeHistoryState:{id:10},createLayer:async()=>{log.push('create');return {id:3,move:async()=>log.push('move')};}};
+ let writeFail=false,maskPresent=false;
+ const ps={app:{documents:[d],activeDocument:d},constants:C,action:{batchPlay:async()=>[{hasUserMask:maskPresent}]},imaging:{getPixels:async()=>({sourceBounds:{left:0,top:0},imageData:{width:64,height:64,components:3,colorProfile:p.profile,getData:async()=>p.data,dispose:()=>log.push('disposeRead')}}),createImageDataFromBuffer:async()=>({dispose:()=>log.push('disposeWrite')}),putPixels:async o=>{log.push('write:'+o.layerID);if(writeFail)throw Error('injected write failure');},encodeImageData:async()=>'abc'},core:{executeAsModal:async fn=>fn({isCancelled:false,hostControl:{suspendHistory:async()=>{log.push('suspend');return 9;},resumeHistory:async(_,commit)=>log.push('commit:'+commit)}})}};
+ const H=makeHost(ps,E),loaded=await H.load('fit');check(loaded.ctx.layerId===2&&log.includes('disposeRead'),'load and read disposal');check((await H.encode(loaded.p,loaded.p.data)).endsWith('abc'),'preview encode');
+ log.length=0;check(await H.apply(loaded.ctx,full)===3,'apply returns new layer');check(log.includes('write:3')&&!log.includes('write:2')&&log.includes('commit:true'),'new layer only and commit');check(log.includes('disposeWrite'),'output buffer disposal');
+ d.activeHistoryState.id=11;log.length=0;threw=false;try{await H.apply(loaded.ctx,full);}catch(e){threw=true;}check(threw&&!log.includes('create'),'stale history prevents edits');d.activeHistoryState.id=10;
+ writeFail=true;log.length=0;threw=false;try{await H.apply(loaded.ctx,full);}catch(e){threw=true;}check(threw&&log.includes('commit:false')&&log.includes('disposeWrite'),'write error rollback');writeFail=false;
+ maskPresent=true;threw=false;try{await H.load('fit');}catch(e){threw=true;}check(threw,'existing mask rejected');
+ return {checks:count,benchmarkMs:elapsed,benchmarkPixels:1000000};
+};
+run(require('../uxp-v0.2/engine'),require('../uxp-v0.2/host')).then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});
