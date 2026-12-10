@@ -1,3 +1,7 @@
+# TouchX v0.4.0 — Three-band Texture RC
+
+[Install / Burmese guide](docs/INSTALL-v0.4.md) · [QA](docs/QA-v0.4.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Source-loadable panel; actual Photoshop host unverified. Selection required; independent fine, medium and coarse retention. Earlier baselines preserved.
+
 # TouchX v0.3.0 — Selection Retouch RC
 
 [CI and development artifacts](https://github.com/Poetkthu/TouchX/actions) · Local package: `python scripts/package_uxp.py`.
