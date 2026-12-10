@@ -43,7 +43,7 @@ jobs:
           $dest = Join-Path $env:RUNNER_TEMP TouchXPluginTest
           $proc = Start-Process packages/TouchX-Natural-Windows-x64.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=`"$dest`"" -Wait -PassThru
           if ($proc.ExitCode -or (Get-FileHash "$dest/TouchX.8bf").Hash -ne (Get-FileHash build-filter/Release/TouchX.8bf).Hash) { throw "Installed payload mismatch" }
-          $proc = Start-Process "$dest/Setup/unins000.exe" -ArgumentList '/VERYSILENT' -Wait -PassThru
+          $proc = Start-Process "$dest/TouchX-Setup/unins000.exe" -ArgumentList '/VERYSILENT' -Wait -PassThru
           if ($proc.ExitCode -or (Test-Path "$dest/TouchX.8bf")) { throw "Uninstall failed" }
       - name: macOS package and payload verification
         if: runner.os == 'macOS'
