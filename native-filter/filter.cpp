@@ -7,7 +7,7 @@
 #define TOUCHX_EXPORT __attribute__((visibility("default")))
 #endif
 #include "PIFilter.h"
-#include "touchx_bridge.hpp"
+#include "touchx_platform_gpu.hpp"
 
 namespace {
 template<class T>
@@ -32,12 +32,13 @@ int16 render(FilterRecord& f, unsigned w, unsigned h) {
     settings.texture = {55,80,60,40,3,75};
     settings.spot_scale = 4;
     touchx::Engine engine{touchx_render_full_parallel_u8,touchx_render_full_parallel_u16};
+    const auto gpu = touchx::platform_gpu();
     auto result = touchx::render<T>(engine,
         {static_cast<const T*>(f.inData),span(is,w*3),is},
         {static_cast<T*>(f.outData),span(os,w*3),os},
         {mask,span(ms,w),ms},w,h,3,
         sample==1 ? touchx::Encoding::full_range : touchx::Encoding::legacy_15_plus_one,
-        settings,touchx::Backend::cpu);
+        settings,touchx::Backend::automatic,0,&gpu);
     return result.status==touchx::Status::ok ? 0 : filterBadParameters;
 }
 
