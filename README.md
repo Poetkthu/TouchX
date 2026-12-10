@@ -1,3 +1,7 @@
+# TouchX v0.5.0 — Color Retouch RC
+
+[Install / Burmese guide](docs/INSTALL-v0.5.md) · [QA](docs/QA-v0.5.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Selection-required UXP development panel. Local color and tone controls; Photoshop host unverified. Previous baselines preserved.
+
 # TouchX v0.4.0 — Three-band Texture RC
 
 [Install / Burmese guide](docs/INSTALL-v0.4.md) · [QA](docs/QA-v0.4.md) · [CI](https://github.com/Poetkthu/TouchX/actions). Source-loadable panel; actual Photoshop host unverified. Selection required; independent fine, medium and coarse retention. Earlier baselines preserved.

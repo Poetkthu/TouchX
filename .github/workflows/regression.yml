@@ -30,6 +30,11 @@ jobs:
           node --check uxp-v0.4/host.js
           node tests/v04_tests.js
           node tests/v04_host_tests.js
+          node --check uxp-v0.5/main.js
+          node --check uxp-v0.5/host.js
+          node tests/v05_tests.js
+          node tests/v05_texture_tests.js
+          node tests/v05_host_tests.js
       - name: Configure C++ reference
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTOUCHX_DESKTOP=OFF
       - name: Compile reference
@@ -42,9 +47,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build source-loadable panel ZIP
-        run: python3 scripts/package_uxp.py && python3 scripts/package_uxp_v04.py
+        run: python3 scripts/package_uxp.py && python3 scripts/package_uxp_v04.py && python3 scripts/package_uxp_v05.py
       - uses: actions/upload-artifact@v4
         with:
-          name: TouchX-v0.4.0-UXP-development
-          path: dist/TouchX-v0.4.0-UXP-development.zip
+          name: TouchX-v0.5.0-UXP-development
+          path: dist/TouchX-v0.5.0-UXP-development.zip
           if-no-files-found: error
