@@ -12,3 +12,6 @@ Use a duplicate test PSD, tagged RGB 8/16-bit, full-canvas opaque top-level Norm
 
 ## Scope
 No AI skin/face detection, built-in brush, GPU, Rust or native filter yet. Use Photoshop's mature manual selection tools. Fit preview averages selection pixels and is approximate; detail crop samples center; display is 8-bit JPEG. No color-profile quality or real host claims. See QA and previous version guides.
+
+## Development ZIP
+After successful GitHub Actions checks, the workflow artifact contains a source-loadable ZIP. Extract the artifact and its inner development ZIP, then add uxp-v0.3/manifest.json to UXP Developer Tool. Alternatively run `python scripts/package_uxp.py` from the repo. Neither artifact is a signed CCX or .8bf installer.

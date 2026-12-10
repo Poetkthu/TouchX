@@ -1,5 +1,7 @@
 # TouchX v0.3.0 — Selection Retouch RC
 
+[CI and development artifacts](https://github.com/Poetkthu/TouchX/actions) · Local package: `python scripts/package_uxp.py`.
+
 Latest development candidate: [Installation / Burmese guide](docs/INSTALL-v0.3.md) · [QA](docs/QA-v0.3.md). Required Photoshop selection; optional warm-color restriction. Host verification pending. Previous v0.2 and v0.1 sources remain available.
 
 # TouchX — Portrait Retouch

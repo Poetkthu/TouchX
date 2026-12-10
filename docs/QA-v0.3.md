@@ -8,3 +8,6 @@ Architecture decision: user-guided region mask closes a major uncontrolled warm-
 
 ## Second audit: actual adapter against fake host
 15 additional mock checks passed in JS isolate: trimmed selection mapping, pixel/mask disposal, detail/fit alignment, new-layer-only transaction, exact mask restoration, same-bounds stale selection, injected write/restore errors, cancellation after deselect, no-selection rejection. Run `node tests/v03_host_tests.js`. A fake Photoshop API is not a real host test. Total v0.3: 31 checks. Previous v0.1/v0.2 files were verified still present on main.
+
+## Automated CI configuration
+GitHub Actions matrix added for Windows, macOS and Linux, with JS regressions, C++ reference build/test and source-loadable ZIP packaging after all jobs succeed. Workflow execution and artifact availability are not verified at the time of authoring. Host QA remains required.
