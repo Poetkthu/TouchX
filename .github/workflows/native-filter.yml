@@ -71,6 +71,26 @@ jobs:
           sudo installer -pkg packages/TouchX-Natural-macOS-arm64.pkg -target /
           cmp "$contents/MacOS/TouchX" "$dest/TouchX.plugin/Contents/MacOS/TouchX"
           codesign --verify --strict "$dest/TouchX.plugin"
+      - name: Create and verify macOS disk image
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dmgroot
+          cp packages/TouchX-Natural-macOS-arm64.pkg dmgroot/
+          cp -R host-tools dmgroot/TouchX-Tools
+          cp docs/V1-BLOCKERS.md docs/V1-HOST-QA.md dmgroot/
+          hdiutil create -volname TouchX -srcfolder dmgroot -format UDZO packages/TouchX-macOS-AppleSilicon.dmg
+          hdiutil verify packages/TouchX-macOS-AppleSilicon.dmg
+          mount="$RUNNER_TEMP/touchx-dmg"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" packages/TouchX-macOS-AppleSilicon.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          cmp packages/TouchX-Natural-macOS-arm64.pkg "$mount/TouchX-Natural-macOS-arm64.pkg"
+          cmp host-tools/TouchX-Retouch.ccx "$mount/TouchX-Tools/TouchX-Retouch.ccx"
+      - name: SHA-256 package checksums
+        shell: bash
+        run: |
+          cd packages
+          shasum -a 256 * > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
