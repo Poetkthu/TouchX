@@ -33,4 +33,10 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
     package.writestr("index.html", html.replace(marker, marker + '<div id="renderEngine" class="muted" role="status"></div><sp-button id="nativeFilter">Open native filter on active layer</sp-button>'))
     script = (panel / "main.js").read_text(encoding="utf-8")
     script = script.replace("const E=require(\x27./engine\x27)", "const E=require(\x27./rust-render\x27)")
-    script += """\nE.onRender((operation, engine, reason) => {\n  const line = document.getElementById(\x27renderEngine\x27);\n  line.textContent = operation + \x27 · \x27 + engine + (reason ? \x27 · \x27 + reason : \x27\x27);\n});\n"""\n    package.writestr("main.js", script + "\n" + (root / "panel/native.js").read_text(encoding="utf-8"))
+    script += """
+E.onRender((operation, engine, reason) => {
+  const line = document.getElementById('renderEngine');
+  line.textContent = operation + ' · ' + engine + (reason ? ' · ' + reason : '');
+});
+"""
+    package.writestr("main.js", script + "\n" + (root / "panel/native.js").read_text(encoding="utf-8"))
