@@ -1,0 +1,210 @@
+//! TouchX native texture foundation. No Photoshop, GPU or AI dependencies.
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::slice;
+
+pub const MAX_PIXELS: usize = 24_000_000;
+pub const ABI_VERSION: u32 = 1;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct Settings {
+    pub smoothing: u32,
+    pub fine_retention: u32,
+    pub medium_retention: u32,
+    pub coarse_retention: u32,
+    pub radius: u32,
+    pub amount: u32,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self { smoothing: 30, fine_retention: 90, medium_retention: 45,
+            coarse_retention: 25, radius: 3, amount: 100 }
+    }
+}
+#[repr(i32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Error { Invalid = 1, Cancelled = 2, Panic = 3 }
+fn lengths(w: usize, h: usize, c: usize) -> Result<(usize,usize), Error> {
+    if w == 0 || h == 0 || !(c == 3 || c == 4) { return Err(Error::Invalid); }
+    let n = w.checked_mul(h).filter(|n| *n <= MAX_PIXELS).ok_or(Error::Invalid)?;
+    Ok((n,n.checked_mul(c).ok_or(Error::Invalid)?))
+}
+impl Settings {
+    fn valid(self) -> bool {
+        self.smoothing <= 100 && self.fine_retention <= 100 &&
+        self.medium_retention <= 100 && self.coarse_retention <= 100 &&
+        (1..=12).contains(&self.radius) && self.amount <= 100
+    }
+}
+trait Sample: Copy {
+    fn opaque(self) -> bool;
+    fn code(self) -> f64;
+    fn from_code(x:f64) -> Self;
+}
+impl Sample for u8 {
+    fn opaque(self)->bool { self==255 }
+    fn code(self)->f64 { self as f64 }
+    fn from_code(x:f64)->Self { x.clamp(0.0,255.0).round() as u8 }
+}
+impl Sample for u16 {
+    fn opaque(self)->bool { self==65535 }
+    fn code(self)->f64 { self as f64 * (255.0/65535.0) }
+    fn from_code(x:f64)->Self { (x.clamp(0.0,255.0)/(255.0/65535.0)).round() as u16 }
+}
+const DIR: [(isize,isize);8] = [(-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,-1),(-1,1),(1,1)];
+
+fn render<T: Sample>(input:&[T], output:&mut[T], mask:&[u8], w:usize,h:usize,c:usize,
+    s:Settings, mut cancelled:impl FnMut()->bool) -> Result<(),Error> {
+    let (n,len)=lengths(w,h,c)?;
+    if input.len()!=len || output.len()!=len || mask.len()!=n || !s.valid() {
+        return Err(Error::Invalid);
+    }
+    if cancelled() { return Err(Error::Cancelled); }
+    output.copy_from_slice(input);
+    if s.smoothing==0 || s.amount==0 ||
+        (s.fine_retention==100 && s.medium_retention==100 && s.coarse_retention==100) {
+        return Ok(());
+    }
+    let radius=s.radius as isize;
+    let radii=[((s.radius as f64/3.0).round() as isize).max(1),radius,radius*3];
+    let thresholds=[24.0,32.0,42.0];
+    let band=[1.0-s.fine_retention as f64/100.0,1.0-s.medium_retention as f64/100.0,1.0-s.coarse_retention as f64/100.0];
+    let strength=s.smoothing as f64/100.0;
+    for y in 0..h {
+        if cancelled() { return Err(Error::Cancelled); }
+        for x in 0..w {
+            let p=y*w+x; let i=p*c;
+            if mask[p]==0 || (c==4 && !input[i+3].opaque()) { continue; }
+            let v=[input[i].code(),input[i+1].code(),input[i+2].code()];
+            let mut blur=[[0.0;3];3];
+            for ring in 0..3 {
+                let mut total=2.0;
+                let mut acc=[v[0]*2.0,v[1]*2.0,v[2]*2.0];
+                for (dx,dy) in DIR {
+                    let xx=(x as isize+dx*radii[ring]).clamp(0,w as isize-1) as usize;
+                    let yy=(y as isize+dy*radii[ring]).clamp(0,h as isize-1) as usize;
+                    let q=yy*w+xx; let j=q*c;
+                    if mask[q]==0 || (c==4 && !input[j+3].opaque()) { continue; }
+                    let nv=[input[j].code(),input[j+1].code(),input[j+2].code()];
+                    let diff=(v[0]-nv[0]).abs().max((v[1]-nv[1]).abs()).max((v[2]-nv[2]).abs());
+                    let u=(1.0-diff/thresholds[ring]).clamp(0.0,1.0);
+                    let wt=u*u*mask[q] as f64/255.0;
+                    for k in 0..3 { acc[k]+=wt*nv[k]; }
+                    total+=wt;
+                }
+                for k in 0..3 { blur[ring][k]=acc[k]/total; }
+            }
+            let mix=mask[p] as f64/255.0*s.amount as f64/100.0;
+            for k in 0..3 {
+                let d=strength*(band[0]*(blur[0][k]-v[k])+band[1]*(blur[1][k]-blur[0][k])+band[2]*(blur[2][k]-blur[1][k]));
+                output[i+k]=T::from_code(v[k]+mix*d);
+            }
+        }
+    }
+    if cancelled() { return Err(Error::Cancelled); }
+    Ok(())
+}
+/// Packed RGB/RGBA, explicit 8-bit selection. Output may be partial on cancellation.
+pub fn render_u8(input:&[u8],output:&mut[u8],mask:&[u8],w:usize,h:usize,c:usize,s:Settings,
+    cancelled:impl FnMut()->bool)->Result<(),Error> {
+    render(input,output,mask,w,h,c,s,cancelled)
+}
+/// Packed full-range RGB/RGBA u16 (0–65535), not Photoshop's legacy 0–32768 representation.
+pub fn render_u16(input:&[u16],output:&mut[u16],mask:&[u8],w:usize,h:usize,c:usize,s:Settings,
+    cancelled:impl FnMut()->bool)->Result<(),Error> {
+    render(input,output,mask,w,h,c,s,cancelled)
+}
+#[no_mangle]
+pub extern "C" fn touchx_abi_version()->u32 { ABI_VERSION }
+
+fn range<T>(p:*const T,n:usize)->Option<(usize,usize)> {
+    let start=p as usize;
+    if p.is_null() || start % std::mem::align_of::<T>() != 0 { return None; }
+    let bytes=n.checked_mul(std::mem::size_of::<T>())?;
+    if bytes>isize::MAX as usize { return None; }
+    Some((start,start.checked_add(bytes)?))
+}
+fn overlap(a:(usize,usize),b:(usize,usize))->bool { a.0<b.1 && b.0<a.1 }
+
+unsafe fn ffi<T:Sample>(input:*const T, input_len:usize, output:*mut T, output_len:usize,
+    mask:*const u8, mask_len:usize, w:u32,h:u32,c:u32,s:Settings)->i32 {
+    let result=catch_unwind(AssertUnwindSafe(||{
+        let (n,len)=lengths(w as usize,h as usize,c as usize)?;
+        if input_len!=len || output_len!=len || mask_len!=n || !s.valid() { return Err(Error::Invalid); }
+        let a=range(input,input_len).ok_or(Error::Invalid)?;
+        let b=range(output.cast_const(),output_len).ok_or(Error::Invalid)?;
+        let m=range(mask,mask_len).ok_or(Error::Invalid)?;
+        if overlap(a,b)||overlap(m,b) { return Err(Error::Invalid); }
+        // SAFETY: caller guarantees live, initialized, correctly sized buffers and
+        // exclusive output for the duration of this synchronous call. Checks above
+        // reject detectable null, alignment, overflow, length and overlap errors.
+        let (i,o,mask)=unsafe { (slice::from_raw_parts(input,input_len),slice::from_raw_parts_mut(output,output_len),slice::from_raw_parts(mask,mask_len)) };
+        render(i,o,mask,w as usize,h as usize,c as usize,s,||false)
+    }));
+    match result { Ok(Ok(()))=>0, Ok(Err(e))=>e as i32, Err(_)=>Error::Panic as i32 }
+}
+/// # Safety
+/// All pointers must refer to live initialized buffers of the declared element lengths;
+/// output must be exclusively writable and disjoint from input and mask. No concurrent mutation.
+#[no_mangle]
+pub unsafe extern "C" fn touchx_render_u8(input:*const u8,input_len:usize,output:*mut u8,output_len:usize,
+    mask:*const u8,mask_len:usize,w:u32,h:u32,c:u32,s:Settings)->i32 {
+    unsafe { ffi(input,input_len,output,output_len,mask,mask_len,w,h,c,s) }
+}
+/// # Safety
+/// Same as touchx_render_u8; u16 pointers must be properly aligned, lengths count elements.
+#[no_mangle]
+pub unsafe extern "C" fn touchx_render_u16(input:*const u16,input_len:usize,output:*mut u16,output_len:usize,
+    mask:*const u8,mask_len:usize,w:u32,h:u32,c:u32,s:Settings)->i32 {
+    unsafe { ffi(input,input_len,output,output_len,mask,mask_len,w,h,c,s) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn strong()->Settings { Settings{smoothing:100,fine_retention:0,medium_retention:0,coarse_retention:0,radius:3,amount:100} }
+    #[test] fn zero_identity(){
+        let src=[170,120,90,180,130,100,170,120,90];
+        let mut out=[0;9];
+        render_u8(&src,&mut out,&[255;3],3,1,3,Settings{amount:0,..strong()},||false).unwrap();
+        assert_eq!(src,out);
+    }
+    #[test] fn selected_only(){
+        let src=[170,120,90,180,130,100,170,120,90];
+        let mut out=[0;9];
+        render_u8(&src,&mut out,&[255,255,0],3,1,3,strong(),||false).unwrap();
+        assert_eq!(&src[6..],&out[6..]); assert!(out[3]<180);
+    }
+    #[test] fn all_retained(){
+        let src=[170,120,90,180,130,100,170,120,90];let mut out=[0;9];
+        render_u8(&src,&mut out,&[255;3],3,1,3,Settings{fine_retention:100,medium_retention:100,coarse_retention:100,..strong()},||false).unwrap();
+        assert_eq!(src,out);
+    }
+    #[test] fn edge_identity(){
+        let src=[0,0,0,255,255,255];let mut out=[0;6];
+        render_u8(&src,&mut out,&[255;2],2,1,3,strong(),||false).unwrap();assert_eq!(src,out);
+    }
+    #[test] fn alpha_preserved(){
+        let src=[170,120,90,255,180,130,100,0,170,120,90,255];let mut out=[0;12];
+        render_u8(&src,&mut out,&[255;3],3,1,4,strong(),||false).unwrap();assert_eq!(src,out);
+    }
+    #[test] fn full_range_u16(){
+        let src=[43697,30847,23137,46267,33417,25707,43697,30847,23137];let mut out=[0;9];
+        render_u16(&src,&mut out,&[255;3],3,1,3,Settings{amount:37,..strong()},||false).unwrap();
+        assert!(out[3]<src[3]);assert!(out[3]%257!=0);
+        let mut a=[0;8];render_u16(&[30000,20000,10000,65535,31000,21000,11000,65534],&mut a,&[255;2],2,1,4,strong(),||false).unwrap();
+        assert_eq!(a[3],65535);assert_eq!(a[7],65534);
+    }
+    #[test] fn invalid_and_cancel(){
+        let mut out=[7;3];assert_eq!(render_u8(&[1,2,3],&mut out,&[],1,1,3,strong(),||false),Err(Error::Invalid));assert_eq!(out,[7;3]);
+        assert_eq!(render_u8(&[1,2,3],&mut out,&[255],1,1,3,strong(),||true),Err(Error::Cancelled));assert_eq!(out,[7;3]);
+        assert!(lengths(usize::MAX,2,3).is_err());
+        assert_eq!(render_u8(&[1,2,3],&mut out,&[255],1,1,3,Settings{radius:0,..strong()},||false),Err(Error::Invalid));
+    }
+    #[test] fn ffi_rejects_overlap_and_null(){
+        let mut data=[1u8,2,3];let p=data.as_mut_ptr();let mask=[255u8];
+        assert_eq!(unsafe{touchx_render_u8(p,3,p,3,mask.as_ptr(),1,1,1,3,strong())},1);
+        assert_eq!(unsafe{touchx_render_u8(std::ptr::null(),3,p,3,mask.as_ptr(),1,1,1,3,strong())},1);
+        assert_eq!(data,[1,2,3]);
+    }
+}
