@@ -26,6 +26,8 @@ eyewear = case == "hopper-eyewear"
 face = np.asarray(segment(sys.argv[1], photo, protect_eyewear=eyewear))
 all_skin = np.asarray(segment(sys.argv[1], photo, include_body=True))
 assert face.shape == (photo.height, photo.width)
+assert face.any(), f"Empty face mask for portrait fixture: {case}"
+assert all_skin.shape == face.shape, f"Unexpected body mask dimensions: {case}"
 assert np.all(all_skin >= face)
 if case == "jemison":
     x0, y0, x1, y1 = Image.fromarray(face).getbbox()
