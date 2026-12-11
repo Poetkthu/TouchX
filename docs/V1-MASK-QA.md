@@ -17,11 +17,11 @@ All fixtures assert nonempty face masks, matching body mask dimensions, body mas
 
 ## Model integrity
 
-The current workflow uses the official versioned MediaPipe model URL: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite . A verified SHA-256 pin and fail-closed comparison before inference are still required. Do not substitute a guessed digest or treat printing a downloaded digest as enforcement.
+The current workflow uses the official versioned MediaPipe model URL: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite . The workflow enforces SHA-256 `c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0` before inference using `sha256sum --check`. The Python loader also checks model size and digest. The workflow includes an empty portrait mask export rejection test; this does not establish a Photoshop panel warning.
 
 ## Outstanding acceptance
 
-- Verify and pin model SHA-256; reject mismatches before inference.
+- Preserve the implemented SHA-256 fail-closed check and verify CI for each candidate.
 - Verify customer-visible empty-mask warning and safe apply behavior, separately from test assertions.
 - Record per-fixture visual review with commit, artifact, observed defects and result; extend lawful fixture coverage for pose, small faces and occlusion.
 - Preserve RGB8/16, selection protection and native/WASM parity gates in V1-PLAN.md. Real host acceptance and signing limitations remain in V1-BLOCKERS.md.
