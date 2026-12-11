@@ -19,7 +19,11 @@ async function loadMask(write = action => action(), cancelled = () => false) {
   if (bytes.length !== length || !Array.from(header).every((c,i) => bytes[i] === c.charCodeAt(0)))
     throw Error("Mask dimensions or format differ from the TouchX brush export.");
 
-  const imageData = await imaging.createImageDataFromBuffer(bytes.slice(header.length), {
+  const coverage = bytes.subarray(header.length);
+  if (!coverage.some(value => value !== 0))
+    throw Error("No eligible skin detected: mask is empty. Existing selection retained.");
+
+  const imageData = await imaging.createImageDataFromBuffer(coverage.slice(), {
     width, height, components: 1, colorSpace: "Grayscale", colorProfile: "Gray Gamma 2.2"
   });
   try {
