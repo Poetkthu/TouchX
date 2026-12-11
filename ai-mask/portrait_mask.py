@@ -105,6 +105,8 @@ if __name__ == "__main__":
         parser.error("Choose a new .png or .pgm output file.")
     with Image.open(args.image) as image:
         mask = segment(args.model, image, args.include_body, args.threshold, args.protect_eyewear)
+    if mask.getbbox() is None:
+        parser.exit(2, "TouchX: No eligible skin detected. No mask was written. Try a clearer portrait or adjust the confidence threshold.\n")
     encoded = io.BytesIO()
     mask.save(encoded, format=formats[suffix])
     with args.output.open("xb") as stream:
