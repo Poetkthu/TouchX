@@ -81,7 +81,7 @@ with TemporaryDirectory() as folder, zipfile.ZipFile(ccx) as zipped:
             expected = array('testHost.preview').reshape(source.shape)
             if index == 0:
                 page.locator('#compare').dispatch_event('click')
-                for percent in (0, 37, 100):
+                for percent in (0, 37, 50, 100):
                     count = page.evaluate('testHost.previews')
                     page.locator('#splitPosition').evaluate('''(el, v) => {
                       el.value=v; el.dispatchEvent(new Event('input'));
