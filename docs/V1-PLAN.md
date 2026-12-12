@@ -17,3 +17,8 @@ Development versions 0.9.x; provide verified development installers before final
 - Native CI: https://github.com/Poetkthu/TouchX/actions/runs/48511371151
 - Portrait CI: https://github.com/Poetkthu/TouchX/actions/runs/48511371073
 - M1–M5: pending full acceptance.
+
+## Approved expanded V1 scope (2026-12-12)
+Standalone Windows x64 and Apple Silicon macOS desktop application is now required alongside both Photoshop entry points. Preserve M1–M5; standalone acceptance is additive, not a replacement. Reuse the existing Qt workbench where practical, migrate rendering from legacy C++ to the Rust source of truth before claiming parity. Verify RGB8/16 import/export without silent depth loss, non-destructive before/after zoom, AI and manual masks, existing presets, batch cancellation and per-file errors, GPU/CPU parity and visible fallback. Package standalone and plugin with selectable installation, upgrade/uninstall and checksums. Keep host and signing blockers explicit.
+
+Approved Concept 07: monochrome graphite workspace, Orbitron branding, compact inspector, 1 logical px track, 15 x 9 logical px rounded-rectangle thumb, 2.5 px radius, 0.5 px subtle border. No oval/circle, colored accent, heavy glow or bounce. Maintain larger invisible pointer target, keyboard controls, focus indication and accessible labels. Use native host control fallback if UXP cannot render custom styling reliably; do not claim visual parity until actual host inspection. Original preview recovery is optional; this approved specification supersedes earlier concepts.
