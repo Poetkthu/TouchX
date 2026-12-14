@@ -7,7 +7,7 @@
 #include "retouch.hpp"
 using namespace touchx;
 static QImage process(const QImage& image,Settings s){
- auto in=image.convertToFormat(QImage::Format_RGBA8888); Image raw{in.width(),in.height(),4,{}};raw.pixels.resize(size_t(in.width())*in.height()*4);
+ auto in=image.convertToFormat(QImage::Format_RGBA8888); if(in.isNull()) throw std::runtime_error("Image conversion failed"); Image raw{in.width(),in.height(),4,{}};raw.pixels.resize(size_t(in.width())*in.height()*4);
  for(int y=0;y<in.height();++y)std::memcpy(raw.pixels.data()+size_t(y)*in.width()*4,in.constScanLine(y),size_t(in.width())*4);
  auto out=retouch(raw,s); QImage result(in.size(),QImage::Format_RGBA8888);
  if(result.isNull() || out.pixels.size()!=raw.pixels.size()) throw std::runtime_error("Invalid retouch output");
